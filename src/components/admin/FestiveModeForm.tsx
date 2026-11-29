@@ -12,9 +12,13 @@ const initialState: SettingsState = { error: null, saved: false };
 export default function FestiveModeForm({
   enabled,
   message,
+  snow,
+  decorations,
 }: {
   enabled: boolean;
   message: string;
+  snow: boolean;
+  decorations: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
     updateFestiveModeAction,
@@ -50,6 +54,41 @@ export default function FestiveModeForm({
         />
         <span className="text-sm text-ink">Show festive styling on the site</span>
       </label>
+
+      <fieldset className="mt-4 border-l-2 border-line pl-4">
+        <legend className="sr-only">Festive extras</legend>
+        <label className="flex items-start gap-3 py-1.5">
+          <input
+            type="checkbox"
+            name="festiveSnow"
+            defaultChecked={snow}
+            className="mt-0.5 h-4 w-4 accent-[#1d4435]"
+          />
+          <span className="text-sm text-ink">
+            Falling snow
+            <span className="mt-0.5 block text-xs text-ink-muted">
+              Skipped automatically for visitors who ask for reduced motion,
+              and paused while the tab is in the background.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 py-1.5">
+          <input
+            type="checkbox"
+            name="festiveDecor"
+            defaultChecked={decorations}
+            className="mt-0.5 h-4 w-4 accent-[#1d4435]"
+          />
+          <span className="text-sm text-ink">
+            Santa hat and string lights
+            <span className="mt-0.5 block text-xs text-ink-muted">
+              A hat on the logo and a strip of twinkling bulbs under the
+              header.
+            </span>
+          </span>
+        </label>
+      </fieldset>
 
       <label className="mt-5 block">
         <span className="label">Notice bar message</span>

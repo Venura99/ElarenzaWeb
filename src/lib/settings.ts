@@ -5,6 +5,8 @@ export const DELIVERY_FEE_KEY = "delivery_fee";
 export const PAYZY_FEE_PERCENT_KEY = "payzy_fee_percent";
 export const FESTIVE_MODE_KEY = "festive_mode";
 export const FESTIVE_MESSAGE_KEY = "festive_message";
+export const FESTIVE_SNOW_KEY = "festive_snow";
+export const FESTIVE_DECOR_KEY = "festive_decor";
 
 const DEFAULT_DELIVERY_FEE = 450;
 const DEFAULT_PAYZY_FEE_PERCENT = 9;
@@ -74,6 +76,39 @@ export async function getFestiveMessage(): Promise<string> {
 
 export async function setFestiveMessage(message: string) {
   await writeValue(FESTIVE_MESSAGE_KEY, message.trim().slice(0, 160));
+}
+
+/**
+ * Snow and decorations are separate switches under the master flag, so the
+ * notice bar and seasonal wording can stay while the heavier dressing comes
+ * off — useful in the last week before Christmas, or if the animation ever
+ * feels like too much on a slow phone.
+ *
+ * Both default to on when festive mode is first switched on, since a shop
+ * turning it on is asking for the decorations.
+ */
+async function readFlag(key: string, fallback: boolean) {
+  const row = await db.query.settings.findFirst({
+    where: eq(schema.settings.key, key),
+  });
+  if (!row) return fallback;
+  return row.value === "on";
+}
+
+export async function getFestiveSnow(): Promise<boolean> {
+  return readFlag(FESTIVE_SNOW_KEY, true);
+}
+
+export async function setFestiveSnow(enabled: boolean) {
+  await writeValue(FESTIVE_SNOW_KEY, enabled ? "on" : "off");
+}
+
+export async function getFestiveDecor(): Promise<boolean> {
+  return readFlag(FESTIVE_DECOR_KEY, true);
+}
+
+export async function setFestiveDecor(enabled: boolean) {
+  await writeValue(FESTIVE_DECOR_KEY, enabled ? "on" : "off");
 }
 
 /** Rounded to whole rupees because that is the unit Payzy is charged in. */

@@ -234,6 +234,22 @@ h2.font-serif {
     }
   }
 
+  /* String-light twinkle. Opacity only — no layout or paint of anything
+     else — and the reduced-motion rule above switches it off. */
+  .festive-bulb {
+    animation: festive-twinkle 3.2s ease-in-out infinite;
+  }
+
+  @keyframes festive-twinkle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+
   /* A thin gold rule used under section headings. */
   .rule-gold::after {
     content: "";

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Logo from "@/components/site/Logo";
 import { useCart } from "@/context/CartContext";
 import { COLLECTIONS } from "@/lib/collections";
+import { StringLights } from "@/components/site/FestiveDecor";
 
 const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
@@ -15,7 +16,13 @@ const NAV_LINKS = [
   { href: "/about", label: "About" },
 ];
 
-export default function Header() {
+export default function Header({
+  festive = false,
+  decorations = false,
+}: {
+  festive?: boolean;
+  decorations?: boolean;
+}) {
   const { count } = useCart();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -58,7 +65,7 @@ export default function Header() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:h-20 sm:px-6">
-        <Logo size="sm" />
+        <Logo size="sm" festive={festive && decorations} />
 
         <nav className="ml-auto hidden items-center gap-9 md:flex" aria-label="Main">
           {NAV_LINKS.map((link) => (
@@ -130,6 +137,12 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      {festive && decorations && (
+        <div className="absolute inset-x-0 bottom-0 translate-y-1/2">
+          <StringLights />
+        </div>
+      )}
 
       {open && (
         <nav
