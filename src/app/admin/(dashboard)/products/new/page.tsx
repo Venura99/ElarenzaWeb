@@ -12,6 +12,7 @@ const emptyValues: ProductFormValues = {
   baseNotes: "",
   featured: false,
   isActive: true,
+  bundleIncludes: "",
   images: [],
   variants: [],
 };

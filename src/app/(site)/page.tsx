@@ -6,7 +6,10 @@ import { db, schema } from "@/db";
 import { BUSINESS } from "@/lib/constants";
 import { FEATURED_TESTIMONIALS } from "@/lib/testimonials";
 import { getFestiveMode } from "@/lib/settings";
-import ProductCard, { type ProductCardData } from "@/components/site/ProductCard";
+import { getBundles } from "@/lib/catalog";
+import { toProductCards } from "@/lib/collections";
+import ProductCard from "@/components/site/ProductCard";
+import BundleCard from "@/components/site/BundleCard";
 import TestimonialGallery from "@/components/site/TestimonialGallery";
 
 // Reads live data from the database on every request, so it must not be
@@ -25,26 +28,21 @@ const FEATURES = [
 ];
 
 export default async function HomePage() {
-  const festive = await getFestiveMode();
+  const [festive, products, bundles] = await Promise.all([
+    getFestiveMode(),
+    db.query.products.findMany({
+      where: and(eq(schema.products.isActive, true), eq(schema.products.featured, true)),
+      with: {
+        images: { orderBy: (img, { asc }) => [asc(img.position)], limit: 1 },
+        variants: true,
+      },
+      limit: 8,
+      orderBy: [desc(schema.products.createdAt)],
+    }),
+    getBundles(3),
+  ]);
 
-  const products = await db.query.products.findMany({
-    where: and(eq(schema.products.isActive, true), eq(schema.products.featured, true)),
-    with: {
-      images: { orderBy: (img, { asc }) => [asc(img.position)], limit: 1 },
-      variants: true,
-    },
-    limit: 8,
-    orderBy: [desc(schema.products.createdAt)],
-  });
-
-  const cards: ProductCardData[] = products.map((p) => ({
-    slug: p.slug,
-    name: p.name,
-    brand: p.brand,
-    gender: p.gender as ProductCardData["gender"],
-    imageUrl: p.images[0]?.url ?? null,
-    minPrice: p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null,
-  }));
+  const cards = toProductCards(products);
 
   // Tells search engines this is a real Sri Lankan shop with a phone number
   // and an address, which is what surfaces a business panel for brand
@@ -142,10 +140,10 @@ export default async function HomePage() {
                 Shop the Collection
               </Link>
               <Link
-                href="/collections/decants"
+                href={bundles.length > 0 ? "/collections/gift-sets" : "/collections/decants"}
                 className="btn border border-cream/25 text-cream transition hover:border-cream/60"
               >
-                What is a Decant?
+                {bundles.length > 0 ? "Shop Gift Sets" : "What is a Decant?"}
               </Link>
             </div>
           </div>
@@ -169,6 +167,38 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      {bundles.length > 0 && (
+        <section className="border-b border-line bg-cream-soft">
+          <div className="section mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-xl">
+                <p className="eyebrow">Gift Sets &amp; Bundles</p>
+                <h2 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
+                  {festive ? "Wrapped & Ready to Give" : "Buy Them Together, Pay Less"}
+                </h2>
+                <p className="mt-4 leading-relaxed text-ink-soft">
+                  Fragrances chosen to go together and priced below what the
+                  same pieces cost bought one at a time. Every set lists
+                  exactly what is inside it.
+                </p>
+              </div>
+              <Link
+                href="/collections/gift-sets"
+                className="text-sm font-medium text-gold-dark underline-offset-4 hover:underline"
+              >
+                View all gift sets →
+              </Link>
+            </div>
+
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {bundles.map((bundle) => (
+                <BundleCard key={bundle.slug} product={bundle} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">

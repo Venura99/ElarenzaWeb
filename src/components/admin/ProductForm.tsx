@@ -4,12 +4,15 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Spinner from "@/components/site/Spinner";
+import type { VariantType } from "@/lib/format";
 
 type Variant = {
   id: string;
-  type: "DECANT" | "FULL_BOTTLE";
+  type: VariantType;
   sizeMl: number;
   price: number;
+  /** What the contents would cost bought separately. Null hides the saving. */
+  compareAtPrice: number | null;
   stock: number;
 };
 
@@ -27,6 +30,7 @@ export type ProductFormValues = {
   baseNotes: string;
   featured: boolean;
   isActive: boolean;
+  bundleIncludes: string;
   images: ExistingImage[];
   variants: Variant[];
 };
@@ -36,6 +40,12 @@ function nextId() {
   localId += 1;
   return `local-${localId}`;
 }
+
+const CONTENTS_PLACEHOLDER = [
+  "Lattafa Yara 5ml decant",
+  "Armaf Club de Nuit 5ml decant",
+  "Gift box and card",
+].join("\n");
 
 export default function ProductForm({
   initialValues,
@@ -52,7 +62,7 @@ export default function ProductForm({
   const [variants, setVariants] = useState<Variant[]>(
     initialValues.variants.length > 0
       ? initialValues.variants
-      : [{ id: nextId(), type: "DECANT", sizeMl: 5, price: 0, stock: 10 }]
+      : [{ id: nextId(), type: "DECANT", sizeMl: 5, price: 0, compareAtPrice: null, stock: 10 }]
   );
   const [existingImages, setExistingImages] = useState<ExistingImage[]>(initialValues.images);
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
@@ -60,7 +70,7 @@ export default function ProductForm({
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: nextId(), type: "DECANT", sizeMl: 10, price: 0, stock: 10 },
+      { id: nextId(), type: "DECANT", sizeMl: 10, price: 0, compareAtPrice: null, stock: 10 },
     ]);
   }
 
@@ -71,6 +81,8 @@ export default function ProductForm({
   function updateVariant(id: string, patch: Partial<Variant>) {
     setVariants((prev) => prev.map((v) => (v.id === id ? { ...v, ...patch } : v)));
   }
+
+  const hasBundle = variants.some((v) => v.type === "BUNDLE");
 
   function removeExistingImage(id: string) {
     setExistingImages((prev) => prev.filter((img) => img.id !== id));
@@ -88,8 +100,11 @@ export default function ProductForm({
       JSON.stringify(
         variants.map((v) => ({
           type: v.type,
-          sizeMl: v.sizeMl,
+          // A set is not measured in millilitres, so the field is not asked
+          // for and is stored as zero.
+          sizeMl: v.type === "BUNDLE" ? 0 : v.sizeMl,
           price: v.price,
+          compareAtPrice: v.compareAtPrice,
           stock: v.stock,
         }))
       )
@@ -169,6 +184,22 @@ export default function ProductForm({
           </Field>
         </div>
 
+        {hasBundle && (
+          <Field label="What's inside the set — one item per line" className="mt-4">
+            <textarea
+              name="bundleIncludes"
+              defaultValue={initialValues.bundleIncludes}
+              rows={5}
+              placeholder={CONTENTS_PLACEHOLDER}
+              className="input"
+            />
+            <span className="mt-1 block text-xs text-ink-soft">
+              Shown as a ticked list on the product page and summarised on the
+              card. Only used for gift sets.
+            </span>
+          </Field>
+        )}
+
         <div className="mt-4 flex gap-6">
           <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input type="checkbox" name="featured" defaultChecked={initialValues.featured} />
@@ -223,11 +254,17 @@ export default function ProductForm({
           </button>
         </div>
 
+        <p className="mt-2 text-xs text-ink-soft">
+          &ldquo;Worth&rdquo; is what the contents would cost bought separately.
+          Leave it blank for no comparison; the saving is only shown when it is
+          higher than the price.
+        </p>
+
         <div className="mt-4 space-y-3">
           {variants.map((v) => (
             <div
               key={v.id}
-              className="grid grid-cols-2 gap-3 rounded-xl border border-gold-light/40 p-3 sm:grid-cols-5 sm:items-end"
+              className="grid grid-cols-2 gap-3 rounded-xl border border-gold-light/40 p-3 sm:grid-cols-6 sm:items-end"
             >
               <Field label="Type">
                 <select
@@ -239,15 +276,18 @@ export default function ProductForm({
                 >
                   <option value="DECANT">Decant</option>
                   <option value="FULL_BOTTLE">Full Bottle</option>
+                  <option value="BUNDLE">Gift Set / Bundle</option>
                 </select>
               </Field>
               <Field label="Size (ml)">
                 <input
                   type="number"
                   min={1}
-                  value={v.sizeMl}
+                  value={v.type === "BUNDLE" ? "" : v.sizeMl}
+                  disabled={v.type === "BUNDLE"}
+                  placeholder={v.type === "BUNDLE" ? "n/a" : undefined}
                   onChange={(e) => updateVariant(v.id, { sizeMl: Number(e.target.value) })}
-                  className="input"
+                  className="input disabled:bg-gray-50 disabled:text-ink-muted"
                 />
               </Field>
               <Field label="Price (LKR)">
@@ -256,6 +296,21 @@ export default function ProductForm({
                   min={0}
                   value={v.price}
                   onChange={(e) => updateVariant(v.id, { price: Number(e.target.value) })}
+                  className="input"
+                />
+              </Field>
+              <Field label="Worth (LKR)">
+                <input
+                  type="number"
+                  min={0}
+                  value={v.compareAtPrice ?? ""}
+                  placeholder="optional"
+                  onChange={(e) =>
+                    updateVariant(v.id, {
+                      compareAtPrice:
+                        e.target.value === "" ? null : Number(e.target.value),
+                    })
+                  }
                   className="input"
                 />
               </Field>

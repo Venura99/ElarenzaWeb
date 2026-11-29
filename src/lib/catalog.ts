@@ -34,6 +34,38 @@ export async function getCollectionProducts(collection: Collection) {
   return toProductCards(products);
 }
 
+/**
+ * Active bundles, newest first — the gift sets the home page promotes.
+ *
+ * A bundle is simply a product whose variant is of type BUNDLE, so it moves
+ * through the cart, the stock counts and the order records exactly as any
+ * other product does.
+ */
+export async function getBundles(limit = 3) {
+  const rows = await db
+    .selectDistinct({ productId: schema.productVariants.productId })
+    .from(schema.productVariants)
+    .where(eq(schema.productVariants.type, "BUNDLE"));
+
+  const ids = rows.map((row) => row.productId);
+  if (ids.length === 0) return [];
+
+  const products = await db.query.products.findMany({
+    where: and(
+      eq(schema.products.isActive, true),
+      inArray(schema.products.id, ids)
+    ),
+    with: {
+      images: { orderBy: (img, { asc }) => [asc(img.position)], limit: 1 },
+      variants: true,
+    },
+    orderBy: [desc(schema.products.createdAt)],
+    limit,
+  });
+
+  return toProductCards(products);
+}
+
 /** Distinct brands that currently have at least one active product. */
 export async function getBrands(): Promise<string[]> {
   const rows = await db

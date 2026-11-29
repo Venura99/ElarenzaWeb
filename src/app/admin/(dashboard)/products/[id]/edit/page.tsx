@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import ProductForm, { type ProductFormValues } from "@/components/admin/ProductForm";
+import { asVariantType } from "@/lib/format";
 import { updateProductAction } from "../../actions";
 
 export default async function EditProductPage({
@@ -32,12 +33,14 @@ export default async function EditProductPage({
     baseNotes: product.baseNotes,
     featured: product.featured,
     isActive: product.isActive,
+    bundleIncludes: product.bundleIncludes ?? "",
     images: product.images.map((img) => ({ id: img.id, url: img.url })),
     variants: product.variants.map((v) => ({
       id: v.id,
-      type: v.type as "DECANT" | "FULL_BOTTLE",
+      type: asVariantType(v.type),
       sizeMl: v.sizeMl,
       price: v.price,
+      compareAtPrice: v.compareAtPrice,
       stock: v.stock,
     })),
   };

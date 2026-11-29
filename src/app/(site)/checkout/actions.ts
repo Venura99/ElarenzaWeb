@@ -15,6 +15,7 @@ import {
   payzyConfigured,
 } from "@/lib/payzy";
 import { BUSINESS } from "@/lib/constants";
+import { asVariantType, variantLabel } from "@/lib/format";
 
 type CartItemInput = {
   variantId: string;
@@ -96,7 +97,7 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
     totalAmount += lineTotal;
     orderItems.push({
       productName: variant.product.name,
-      variantLabel: `${variant.sizeMl}ml ${variant.type === "DECANT" ? "Decant" : "Full Bottle"}`,
+      variantLabel: variantLabel(asVariantType(variant.type), variant.sizeMl),
       unitPrice: variant.price,
       quantity,
       lineTotal,

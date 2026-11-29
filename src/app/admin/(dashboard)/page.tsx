@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { count, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { formatLKR, variantLabel } from "@/lib/format";
+import { asVariantType, formatLKR, variantLabel } from "@/lib/format";
 import { getLowStock, getRevenueSummary, getTopProducts } from "@/lib/revenue";
 
 // Reads live data from the database on every request, so it must not be
@@ -158,7 +158,7 @@ export default async function AdminDashboardPage() {
                     >
                       {item.productName}{" "}
                       <span className="text-ink-muted">
-                        ({variantLabel(item.type as "DECANT" | "FULL_BOTTLE", item.sizeMl)})
+                        ({variantLabel(asVariantType(item.type), item.sizeMl)})
                       </span>
                     </Link>
                     <span

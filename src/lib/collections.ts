@@ -1,4 +1,5 @@
 import type { ProductCardData } from "@/components/site/ProductCard";
+import { bundleLines } from "@/lib/format";
 
 /**
  * Landing pages for the ways people actually search.
@@ -21,9 +22,24 @@ export type Collection = {
   intro: string;
   kind: "gender" | "variantType";
   value: string;
+  /** What to call the things listed. Defaults to fragrance / fragrances. */
+  itemNoun?: { one: string; many: string };
 };
 
 export const COLLECTIONS: Collection[] = [
+  {
+    slug: "gift-sets",
+    name: "Gift Sets",
+    heading: "Perfume Gift Sets & Bundles",
+    metaTitle: "Perfume Gift Sets & Bundles in Sri Lanka",
+    metaDescription:
+      "Ready-to-gift perfume sets and decant bundles in Sri Lanka, priced below the cost of buying each fragrance separately. Islandwide delivery, cash on delivery available.",
+    intro:
+      "Several fragrances chosen to go together, priced below what the same bottles would cost bought one at a time. Each set lists exactly what is inside it, so you know what you are giving.",
+    kind: "variantType",
+    value: "BUNDLE",
+    itemNoun: { one: "gift set", many: "gift sets" },
+  },
   {
     slug: "for-him",
     name: "For Him",
@@ -104,18 +120,28 @@ export function toProductCards(
     name: string;
     brand: string;
     gender: string;
+    bundleIncludes?: string | null;
     images: { url: string }[];
-    variants: { price: number }[];
+    variants: { type?: string; price: number; compareAtPrice?: number | null }[];
   }[]
 ): ProductCardData[] {
-  return products.map((product) => ({
-    slug: product.slug,
-    name: product.name,
-    brand: product.brand,
-    gender: product.gender as ProductCardData["gender"],
-    imageUrl: product.images[0]?.url ?? null,
-    minPrice: product.variants.length
-      ? Math.min(...product.variants.map((v) => v.price))
-      : null,
-  }));
+  return products.map((product) => {
+    // The comparison price has to come from the same variant the "from" price
+    // does, or the two numbers would describe different things.
+    const cheapest = product.variants.reduce<
+      { price: number; compareAtPrice?: number | null } | null
+    >((best, v) => (best === null || v.price < best.price ? v : best), null);
+
+    return {
+      slug: product.slug,
+      name: product.name,
+      brand: product.brand,
+      gender: product.gender as ProductCardData["gender"],
+      imageUrl: product.images[0]?.url ?? null,
+      minPrice: cheapest ? cheapest.price : null,
+      compareAtPrice: cheapest?.compareAtPrice ?? null,
+      isBundle: product.variants.some((v) => v.type === "BUNDLE"),
+      includes: bundleLines(product.bundleIncludes),
+    };
+  });
 }

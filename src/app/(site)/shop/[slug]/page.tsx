@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import { BUSINESS } from "@/lib/constants";
 import { cloudinaryBlurUrl } from "@/lib/cloudinary-blur";
 import { brandSlug, toProductCards } from "@/lib/collections";
+import { asVariantType, bundleLines, formatLKR, savingOf } from "@/lib/format";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import AddToCartPanel from "@/components/site/AddToCartPanel";
 import ProductCard from "@/components/site/ProductCard";
@@ -39,13 +40,18 @@ export async function generateMetadata({
   }
 
   const prices = product.variants.map((v) => v.price);
-  const from = prices.length ? `From Rs. ${Math.min(...prices).toLocaleString("en-LK")}. ` : "";
+  const isBundle = product.variants.some((v) => v.type === "BUNDLE");
+  const from = prices.length
+    ? `${isBundle ? "" : "From "}Rs. ${Math.min(...prices).toLocaleString("en-LK")}. `
+    : "";
 
   // Falls back to a built sentence rather than repeating the site-wide
   // description, which would make every product page look duplicate.
   const description = product.description?.trim()
     ? `${from}${product.description.trim()}`.slice(0, 300)
-    : `${from}${product.brand} ${product.name} ${product.concentration}, available as a decant or a full bottle from Elarenza. Islandwide delivery across Sri Lanka.`;
+    : isBundle
+      ? `${from}${product.name} perfume gift set from Elarenza. Islandwide delivery across Sri Lanka.`
+      : `${from}${product.brand} ${product.name} ${product.concentration}, available as a decant or a full bottle from Elarenza. Islandwide delivery across Sri Lanka.`;
 
   const image = product.images[0]?.url;
 
@@ -82,6 +88,14 @@ export default async function ProductDetailPage({
   const mainImage = product.images[0]?.url ?? null;
   const genderLabel =
     product.gender === "UNISEX" ? "Unisex" : product.gender === "MALE" ? "For Him" : "For Her";
+
+  const isBundle = product.variants.some((v) => v.type === "BUNDLE");
+  const includes = bundleLines(product.bundleIncludes);
+  // Only one variant can be the headline, and for a set there is only one.
+  const headlineVariant = product.variants[0];
+  const headlineSaving = headlineVariant
+    ? savingOf(headlineVariant.price, headlineVariant.compareAtPrice)
+    : null;
 
   // Same house first, then anything else aimed at the same person. Gives every
   // product page outbound links into the catalogue instead of being a dead end.
@@ -164,7 +178,9 @@ export default async function ProductDetailPage({
       <Breadcrumbs
         items={[
           { name: "Shop", href: "/shop" },
-          { name: product.brand, href: `/brands/${brandSlug(product.brand)}` },
+          isBundle
+            ? { name: "Gift Sets", href: "/collections/gift-sets" }
+            : { name: product.brand, href: `/brands/${brandSlug(product.brand)}` },
           { name: product.name },
         ]}
       />
@@ -203,12 +219,45 @@ export default async function ProductDetailPage({
 
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-gold-dark">
-            {product.brand} · {genderLabel}
+            {isBundle ? "Gift Set" : `${product.brand} · ${genderLabel}`}
           </p>
           <h1 className="mt-2 font-serif text-4xl text-ink">{product.name}</h1>
-          <p className="mt-1 text-sm text-ink-soft">{product.concentration}</p>
+          {/* A concentration describes one fragrance, so a set of several
+              has nothing meaningful to put here. */}
+          {!isBundle && (
+            <p className="mt-1 text-sm text-ink-soft">{product.concentration}</p>
+          )}
+
+          {/* The one place the saving is spelled out in full. The price panel
+              below shows the struck-through figure but does not repeat it. */}
+          {headlineSaving && headlineVariant?.compareAtPrice != null && (
+            <p className="mt-4 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-gold/40 bg-cream-soft px-3 py-2 text-sm text-ink">
+              <span className="font-semibold">
+                Save {formatLKR(headlineSaving.amount)} ({headlineSaving.percent}%)
+              </span>
+              <span className="text-ink-soft">
+                against {formatLKR(headlineVariant.compareAtPrice)} bought separately
+              </span>
+            </p>
+          )}
 
           <p className="mt-5 leading-relaxed text-ink-soft">{product.description}</p>
+
+          {includes.length > 0 && (
+            <div className="mt-6 rounded-xl border border-gold-light/40 bg-cream-soft p-5">
+              <p className="label">What&apos;s inside</p>
+              <ul className="mt-3 space-y-2 text-sm text-ink-soft">
+                {includes.map((line) => (
+                  <li key={line} className="flex gap-2.5">
+                    <span aria-hidden="true" className="mt-0.5 text-gold-dark">
+                      ✓
+                    </span>
+                    <span className="leading-snug">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {(product.topNotes || product.middleNotes || product.baseNotes) && (
             <div className="mt-6 grid grid-cols-3 gap-4 rounded-xl border border-gold-light/40 bg-cream-soft p-4 text-sm">
@@ -239,9 +288,10 @@ export default async function ProductDetailPage({
               slug={product.slug}
               name={product.name}
               imageUrl={mainImage}
+              showSavingBadge={!headlineSaving}
               variants={product.variants.map((v) => ({
                 ...v,
-                type: v.type as "DECANT" | "FULL_BOTTLE",
+                type: asVariantType(v.type),
               }))}
             />
           </div>

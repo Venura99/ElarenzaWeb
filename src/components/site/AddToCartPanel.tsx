@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
-import { formatLKR, variantLabel } from "@/lib/format";
+import { formatLKR, savingOf, variantLabel, type VariantType } from "@/lib/format";
 
 type Variant = {
   id: string;
-  type: "DECANT" | "FULL_BOTTLE";
+  type: VariantType;
   sizeMl: number;
   price: number;
+  compareAtPrice: number | null;
   stock: number;
 };
 
@@ -19,12 +20,16 @@ export default function AddToCartPanel({
   name,
   imageUrl,
   variants,
+  // A bundle explains its saving in full above the fold, so repeating it
+  // here would state the same number twice on one screen.
+  showSavingBadge = true,
 }: {
   productId: string;
   slug: string;
   name: string;
   imageUrl: string | null;
   variants: Variant[];
+  showSavingBadge?: boolean;
 }) {
   const { addItem } = useCart();
   const router = useRouter();
@@ -42,6 +47,11 @@ export default function AddToCartPanel({
   }
 
   const outOfStock = selected.stock <= 0;
+  const saving = savingOf(selected.price, selected.compareAtPrice);
+
+  // A gift set is one fixed thing. Offering a "select size" group with a
+  // single option in it only makes the page look unfinished.
+  const showSizePicker = !(variants.length === 1 && variants[0].type === "BUNDLE");
 
   function handleAdd() {
     if (!selected || outOfStock) return;
@@ -64,6 +74,7 @@ export default function AddToCartPanel({
   // Nobody should have to click each size to find out what it costs.
   return (
     <div className="space-y-6">
+      {showSizePicker && (
       <div>
         <p className="label">Select size</p>
         <div
@@ -109,12 +120,25 @@ export default function AddToCartPanel({
           })}
         </div>
       </div>
+      )}
 
-      <div className="flex items-baseline gap-3 border-y border-line py-4">
-        <p className="font-serif text-3xl text-ink">{formatLKR(selected.price)}</p>
-        <p className="text-sm text-ink-muted">
-          {variantLabel(selected.type, selected.sizeMl)}
-        </p>
+      <div className="border-y border-line py-4">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="font-serif text-3xl text-ink">{formatLKR(selected.price)}</p>
+          {saving && selected.compareAtPrice !== null && (
+            <p className="text-base text-ink-muted line-through">
+              {formatLKR(selected.compareAtPrice)}
+            </p>
+          )}
+          <p className="text-sm text-ink-muted">
+            {variantLabel(selected.type, selected.sizeMl)}
+          </p>
+        </div>
+        {saving && showSavingBadge && (
+          <p className="mt-2 inline-flex items-center rounded-sm bg-evergreen px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-cream">
+            You save {formatLKR(saving.amount)} ({saving.percent}%)
+          </p>
+        )}
       </div>
 
       {!outOfStock && selected.stock <= 5 && (

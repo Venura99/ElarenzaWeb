@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { COLLECTIONS, getCollection } from "@/lib/collections";
 import { getCollectionProducts } from "@/lib/catalog";
 import ProductCard from "@/components/site/ProductCard";
+import BundleCard from "@/components/site/BundleCard";
 import Breadcrumbs from "@/components/site/Breadcrumbs";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,11 @@ export default async function CollectionPage({
   const products = await getCollectionProducts(collection);
   const others = COLLECTIONS.filter((item) => item.slug !== collection.slug);
 
+  // Gift sets get the fuller card: on this page the contents and the saving
+  // are the point, not an aside.
+  const isBundleCollection = collection.value === "BUNDLE";
+  const noun = collection.itemNoun ?? { one: "fragrance", many: "fragrances" };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <Breadcrumbs
@@ -59,13 +65,21 @@ export default async function CollectionPage({
       ) : (
         <>
           <p className="mt-6 text-sm text-ink-soft">
-            {products.length} {products.length === 1 ? "fragrance" : "fragrances"}
+            {products.length} {products.length === 1 ? noun.one : noun.many}
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.slug} product={product} />
-            ))}
-          </div>
+          {isBundleCollection ? (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <BundleCard key={product.slug} product={product} maxLines={6} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+              {products.map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+          )}
         </>
       )}
 

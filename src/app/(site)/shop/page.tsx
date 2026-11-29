@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, like, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { COLLECTIONS } from "@/lib/collections";
-import ProductCard, { type ProductCardData } from "@/components/site/ProductCard";
+import { COLLECTIONS, toProductCards } from "@/lib/collections";
+import ProductCard from "@/components/site/ProductCard";
 
 export const metadata: Metadata = {
   title: "Shop All Perfumes",
@@ -49,14 +49,7 @@ export default async function ShopPage({
     orderBy: [desc(schema.products.createdAt)],
   });
 
-  const cards: ProductCardData[] = products.map((p) => ({
-    slug: p.slug,
-    name: p.name,
-    brand: p.brand,
-    gender: p.gender as ProductCardData["gender"],
-    imageUrl: p.images[0]?.url ?? null,
-    minPrice: p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null,
-  }));
+  const cards = toProductCards(products);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

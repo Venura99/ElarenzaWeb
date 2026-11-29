@@ -31,6 +31,8 @@ export const products = sqliteTable("Product", {
   baseNotes: text("baseNotes").notNull().default(""),
   featured: integer("featured", { mode: "boolean" }).notNull().default(false),
   isActive: integer("isActive", { mode: "boolean" }).notNull().default(true),
+  // One included item per line. Only filled in for bundles / gift sets.
+  bundleIncludes: text("bundleIncludes"),
   createdAt: isoTimestamp("createdAt").notNull(),
   updatedAt: isoTimestamp("updatedAt").notNull(),
 });
@@ -48,6 +50,9 @@ export const productVariants = sqliteTable("ProductVariant", {
   type: text("type").notNull(),
   sizeMl: integer("sizeMl").notNull(),
   price: real("price").notNull(),
+  // What this would cost bought as separate items. Rendered struck through
+  // beside the price. NULL means there is no comparison to draw.
+  compareAtPrice: real("compareAtPrice"),
   stock: integer("stock").notNull().default(0),
   productId: text("productId").notNull(),
 });

@@ -6,6 +6,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { newId, now } from "@/db/helpers";
 import { saveUploadedImages, deleteStoredImage } from "@/lib/image-storage";
+import { asVariantType, type VariantType } from "@/lib/format";
 
 function slugify(input: string) {
   return input
@@ -31,20 +32,45 @@ async function uniqueSlug(base: string, ignoreId?: string) {
   return slug;
 }
 
-type VariantInput = { type: "DECANT" | "FULL_BOTTLE"; sizeMl: number; price: number; stock: number };
+type VariantInput = {
+  type: VariantType;
+  sizeMl: number;
+  price: number;
+  compareAtPrice: number | null;
+  stock: number;
+};
 
 function parseVariants(json: string): VariantInput[] {
   try {
     const parsed = JSON.parse(json);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .map((v) => ({
-        type: (v.type === "FULL_BOTTLE" ? "FULL_BOTTLE" : "DECANT") as "DECANT" | "FULL_BOTTLE",
-        sizeMl: Number(v.sizeMl),
-        price: Number(v.price),
-        stock: Number(v.stock),
-      }))
-      .filter((v) => v.sizeMl > 0 && v.price >= 0 && Number.isFinite(v.stock));
+      .map((v) => {
+        const type = asVariantType(String(v.type));
+        const compareAtPrice = Number(v.compareAtPrice);
+        return {
+          type,
+          sizeMl: Number(v.sizeMl),
+          price: Number(v.price),
+          // Anything that is not a usable number, including a blank field,
+          // is stored as "no comparison price" rather than as zero.
+          compareAtPrice:
+            v.compareAtPrice === null ||
+            v.compareAtPrice === "" ||
+            !Number.isFinite(compareAtPrice) ||
+            compareAtPrice <= 0
+              ? null
+              : compareAtPrice,
+          stock: Number(v.stock),
+        };
+      })
+      // A gift set has no millilitre size, so only the others must declare one.
+      .filter(
+        (v) =>
+          (v.type === "BUNDLE" ? v.sizeMl >= 0 : v.sizeMl > 0) &&
+          v.price >= 0 &&
+          Number.isFinite(v.stock)
+      );
   } catch {
     return [];
   }
@@ -61,6 +87,7 @@ export async function createProductAction(formData: FormData) {
   const baseNotes = String(formData.get("baseNotes") ?? "");
   const featured = formData.get("featured") === "on";
   const isActive = formData.get("isActive") === "on";
+  const bundleIncludes = String(formData.get("bundleIncludes") ?? "").trim();
   const variants = parseVariants(String(formData.get("variantsJson") ?? "[]"));
   const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File);
 
@@ -87,6 +114,7 @@ export async function createProductAction(formData: FormData) {
     baseNotes,
     featured,
     isActive,
+    bundleIncludes: bundleIncludes || null,
     createdAt: timestamp,
     updatedAt: timestamp,
   });
@@ -111,6 +139,7 @@ export async function createProductAction(formData: FormData) {
 
   revalidatePath("/admin/products");
   revalidatePath("/shop");
+  revalidatePath("/collections/gift-sets");
   revalidatePath("/");
   redirect(`/admin/products/${product.id}/edit`);
 }
@@ -126,6 +155,7 @@ export async function updateProductAction(productId: string, formData: FormData)
   const baseNotes = String(formData.get("baseNotes") ?? "");
   const featured = formData.get("featured") === "on";
   const isActive = formData.get("isActive") === "on";
+  const bundleIncludes = String(formData.get("bundleIncludes") ?? "").trim();
   const variants = parseVariants(String(formData.get("variantsJson") ?? "[]"));
   const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File);
   const removedImageIds = String(formData.get("removedImageIds") ?? "")
@@ -171,6 +201,7 @@ export async function updateProductAction(productId: string, formData: FormData)
       baseNotes,
       featured,
       isActive,
+      bundleIncludes: bundleIncludes || null,
       updatedAt: now(),
     })
     .where(eq(schema.products.id, productId));
@@ -199,6 +230,7 @@ export async function updateProductAction(productId: string, formData: FormData)
   revalidatePath(`/admin/products/${productId}/edit`);
   revalidatePath("/shop");
   revalidatePath(`/shop/${slug}`);
+  revalidatePath("/collections/gift-sets");
   revalidatePath("/");
 }
 

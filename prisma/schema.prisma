@@ -12,6 +12,7 @@ datasource db {
 enum VariantType {
   DECANT
   FULL_BOTTLE
+  BUNDLE
 }
 
 enum OrderStatus {
@@ -42,6 +43,8 @@ model Product {
   baseNotes   String    @default("")
   featured    Boolean   @default(false)
   isActive    Boolean   @default(true)
+  // One included item per line. Only meaningful for bundle products.
+  bundleIncludes String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -63,6 +66,8 @@ model ProductVariant {
   type      VariantType
   sizeMl    Int
   price     Float
+  // What the contents would cost bought separately. Shown struck through.
+  compareAtPrice Float?
   stock     Int         @default(0)
   productId String
   product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
