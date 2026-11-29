@@ -36,6 +36,12 @@
   --color-line: rgba(28, 23, 20, 0.1);
   --color-line-strong: rgba(28, 23, 20, 0.16);
 
+  /* Seasonal accent, only reachable while festive mode is on. Evergreen with
+     the existing champagne gold reads as Christmas without a single red
+     element, which would fight the brand rather than dress it. */
+  --color-evergreen: #1d4435;
+  --color-evergreen-soft: #2c5a47;
+
   /* Restrained elevation: a close contact shadow plus a wide soft one. */
   --shadow-card: 0 1px 2px rgba(28, 23, 20, 0.04), 0 8px 24px -12px rgba(28, 23, 20, 0.18);
   --shadow-lift: 0 2px 4px rgba(28, 23, 20, 0.05), 0 18px 40px -16px rgba(28, 23, 20, 0.26);
@@ -55,6 +61,8 @@
   --color-gold-dark: var(--color-gold-dark);
   --color-line: var(--color-line);
   --color-line-strong: var(--color-line-strong);
+  --color-evergreen: var(--color-evergreen);
+  --color-evergreen-soft: var(--color-evergreen-soft);
   --font-serif: var(--font-playfair);
   --font-sans: var(--font-inter);
 }

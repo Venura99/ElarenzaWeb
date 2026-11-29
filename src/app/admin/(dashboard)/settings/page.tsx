@@ -1,18 +1,27 @@
-import { getDeliveryFee, getPayzyFeePercent } from "@/lib/settings";
+import {
+  getDeliveryFee,
+  getFestiveMessage,
+  getFestiveMode,
+  getPayzyFeePercent,
+} from "@/lib/settings";
 import { isPayzyTestMode, payzyConfigured } from "@/lib/payzy";
 import DeliveryFeeForm from "@/components/admin/DeliveryFeeForm";
 import PayzyFeeForm from "@/components/admin/PayzyFeeForm";
 import PayzyStatus from "@/components/admin/PayzyStatus";
+import FestiveModeForm from "@/components/admin/FestiveModeForm";
 
 // Reads live data from the database on every request, so it must not be
 // prerendered at build time.
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const [deliveryFee, payzyFeePercent] = await Promise.all([
-    getDeliveryFee(),
-    getPayzyFeePercent(),
-  ]);
+  const [deliveryFee, payzyFeePercent, festiveMode, festiveMessage] =
+    await Promise.all([
+      getDeliveryFee(),
+      getPayzyFeePercent(),
+      getFestiveMode(),
+      getFestiveMessage(),
+    ]);
 
   return (
     <div>
@@ -25,6 +34,7 @@ export default async function AdminSettingsPage() {
         />
         <DeliveryFeeForm currentFee={deliveryFee} />
         <PayzyFeeForm currentPercent={payzyFeePercent} />
+        <FestiveModeForm enabled={festiveMode} message={festiveMessage} />
       </div>
     </div>
   );

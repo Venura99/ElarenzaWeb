@@ -59,3 +59,8 @@ next-env.d.ts
 # public/images/testimonials are safe to publish, and git history is forever.
 /customer feedback screenshots/
 testimonial-review/
+
+# Stray video files. Large media belongs on a CDN, not in git history —
+# a 227MB mp4 dropped in the project root was swept in by `git add -A`
+# and rejected by GitHub's 100MB limit.
+*.mp4

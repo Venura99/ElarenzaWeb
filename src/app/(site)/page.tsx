@@ -5,6 +5,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { BUSINESS } from "@/lib/constants";
 import { FEATURED_TESTIMONIALS } from "@/lib/testimonials";
+import { getFestiveMode } from "@/lib/settings";
 import ProductCard, { type ProductCardData } from "@/components/site/ProductCard";
 import TestimonialGallery from "@/components/site/TestimonialGallery";
 
@@ -24,6 +25,8 @@ const FEATURES = [
 ];
 
 export default async function HomePage() {
+  const festive = await getFestiveMode();
+
   const products = await db.query.products.findMany({
     where: and(eq(schema.products.isActive, true), eq(schema.products.featured, true)),
     with: {
@@ -108,10 +111,26 @@ export default async function HomePage() {
 
         <div className="relative mx-auto flex min-h-[30rem] max-w-6xl items-center px-4 py-20 sm:px-6 md:min-h-[34rem] md:py-28">
           <div className="max-w-xl">
-            <p className="eyebrow-light">Premium Decants &amp; Full Bottles</p>
+            {festive ? (
+              <p className="inline-flex items-center gap-2 rounded-sm border border-gold/40 bg-evergreen/70 px-3 py-1.5 text-[0.6875rem] uppercase tracking-[0.22em] text-gold-light backdrop-blur-sm">
+                <span aria-hidden="true">✦</span>
+                The Season of Giving
+              </p>
+            ) : (
+              <p className="eyebrow-light">Premium Decants &amp; Full Bottles</p>
+            )}
             <h1 className="mt-5 font-serif text-[2.5rem] text-cream sm:text-6xl">
-              Find Your{" "}
-              <span className="italic text-gold-light">Signature</span> Scent
+              {festive ? (
+                <>
+                  A Scent They&apos;ll{" "}
+                  <span className="italic text-gold-light">Remember</span>
+                </>
+              ) : (
+                <>
+                  Find Your{" "}
+                  <span className="italic text-gold-light">Signature</span> Scent
+                </>
+              )}
             </h1>
             <p className="mt-6 max-w-md leading-relaxed text-cream/75">
               A curated collection of designer and niche fragrances, available

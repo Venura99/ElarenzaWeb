@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { setDeliveryFee, setPayzyFeePercent } from "@/lib/settings";
+import {
+  setDeliveryFee,
+  setFestiveMessage,
+  setFestiveMode,
+  setPayzyFeePercent,
+} from "@/lib/settings";
 
 export type SettingsState = { error: string | null; saved: boolean };
 
@@ -52,6 +57,30 @@ export async function updatePayzyFeeAction(
 
   revalidatePath("/admin/settings");
   revalidatePath("/checkout");
+
+  return { error: null, saved: true };
+}
+
+export async function updateFestiveModeAction(
+  _prevState: SettingsState,
+  formData: FormData
+): Promise<SettingsState> {
+  const enabled = formData.get("festiveMode") === "on";
+  const message = String(formData.get("festiveMessage") ?? "").trim();
+
+  if (enabled && !message) {
+    return {
+      error: "Add a message for the notice bar, or switch the styling off.",
+      saved: false,
+    };
+  }
+
+  await setFestiveMode(enabled);
+  if (message) await setFestiveMessage(message);
+
+  // The flag is read in the site layout, so every storefront page is affected.
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/settings");
 
   return { error: null, saved: true };
 }
