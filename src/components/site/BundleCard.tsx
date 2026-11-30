@@ -50,9 +50,11 @@ export default function BundleCard({
           </div>
         )}
 
-        {saving && (
+        {(product.percentOff > 0 || saving) && (
           <span className="absolute right-0 top-4 rounded-l-sm bg-evergreen px-3 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-cream">
-            Save {formatLKR(saving.amount)}
+            {product.percentOff > 0
+              ? product.percentOff + "% Off"
+              : "Save " + formatLKR(saving!.amount)}
           </span>
         )}
       </div>

@@ -37,6 +37,8 @@ export default async function EditProductPage({
     availableUntil: product.availableUntil ?? "",
     codAllowed: product.codAllowed,
     giftOptions: product.giftOptions ?? "",
+    discountPercent: product.discountPercent,
+    discountUntil: product.discountUntil ?? "",
     images: product.images.map((img) => ({ id: img.id, url: img.url })),
     variants: product.variants.map((v) => ({
       id: v.id,

@@ -33,6 +33,10 @@ const COLUMNS = [
 
   // Which free gift the customer chose for a bundle line.
   { table: "OrderItem", column: "giftChoice", type: "TEXT" },
+
+  // Per-product Christmas / seasonal discount.
+  { table: "Product", column: "discountPercent", type: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "Product", column: "discountUntil", type: "TEXT" },
 ];
 
 const target = process.argv[2];

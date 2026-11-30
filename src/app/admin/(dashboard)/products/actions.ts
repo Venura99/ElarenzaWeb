@@ -52,6 +52,19 @@ function parseOfferDate(value: FormDataEntryValue | null): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
 }
 
+/**
+ * A whole percent between 0 and 90. Anything else is read as no discount
+ * rather than stored and silently misapplied — a stray 900 in this field
+ * would otherwise mean giving the stock away.
+ */
+function parseDiscountPercent(value: FormDataEntryValue | null): number {
+  const raw = String(value ?? "").trim();
+  if (!raw) return 0;
+  const percent = Math.round(Number(raw));
+  if (!Number.isFinite(percent) || percent <= 0) return 0;
+  return Math.min(90, percent);
+}
+
 function parseVariants(json: string): VariantInput[] {
   try {
     const parsed = JSON.parse(json);
@@ -103,6 +116,8 @@ export async function createProductAction(formData: FormData) {
   const availableUntil = parseOfferDate(formData.get("availableUntil"));
   const codAllowed = formData.get("codAllowed") === "on";
   const giftOptions = String(formData.get("giftOptions") ?? "").trim();
+  const discountPercent = parseDiscountPercent(formData.get("discountPercent"));
+  const discountUntil = parseOfferDate(formData.get("discountUntil"));
   const variants = parseVariants(String(formData.get("variantsJson") ?? "[]"));
   const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File);
 
@@ -133,6 +148,8 @@ export async function createProductAction(formData: FormData) {
     availableUntil,
     codAllowed,
     giftOptions: giftOptions || null,
+    discountPercent,
+    discountUntil,
     createdAt: timestamp,
     updatedAt: timestamp,
   });
@@ -177,6 +194,8 @@ export async function updateProductAction(productId: string, formData: FormData)
   const availableUntil = parseOfferDate(formData.get("availableUntil"));
   const codAllowed = formData.get("codAllowed") === "on";
   const giftOptions = String(formData.get("giftOptions") ?? "").trim();
+  const discountPercent = parseDiscountPercent(formData.get("discountPercent"));
+  const discountUntil = parseOfferDate(formData.get("discountUntil"));
   const variants = parseVariants(String(formData.get("variantsJson") ?? "[]"));
   const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File);
   const removedImageIds = String(formData.get("removedImageIds") ?? "")
@@ -226,6 +245,8 @@ export async function updateProductAction(productId: string, formData: FormData)
       availableUntil,
       codAllowed,
       giftOptions: giftOptions || null,
+      discountPercent,
+      discountUntil,
       updatedAt: now(),
     })
     .where(eq(schema.products.id, productId));

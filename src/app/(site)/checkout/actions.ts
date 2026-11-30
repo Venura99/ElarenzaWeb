@@ -11,6 +11,7 @@ import {
   bankTransferUsable,
 } from "@/lib/settings";
 import { giftOptionList, isExpired } from "@/lib/offers";
+import { priceVariant } from "@/lib/pricing";
 import {
   buildPayzyFields,
   createPayzyCheckout,
@@ -141,12 +142,17 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
         error: `Not enough stock for ${variant.product.name}. Only ${variant.stock} left.`,
       };
     }
-    const lineTotal = variant.price * quantity;
+    // Priced here, from the database, by the same helper the page used —
+    // never from anything the browser submitted. A discount the customer saw
+    // is honoured; one that has since ended or been cleared is not.
+    const { price: unitPrice } = priceVariant(variant, variant.product);
+
+    const lineTotal = unitPrice * quantity;
     totalAmount += lineTotal;
     orderItems.push({
       productName: variant.product.name,
       variantLabel: variantLabel(asVariantType(variant.type), variant.sizeMl),
-      unitPrice: variant.price,
+      unitPrice,
       quantity,
       lineTotal,
       variantId: variant.id,

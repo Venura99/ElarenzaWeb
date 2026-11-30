@@ -12,6 +12,8 @@ export type ProductCardData = {
   minPrice: number | null;
   /** What the cheapest variant would cost bought as separate items. */
   compareAtPrice: number | null;
+  /** Whole percent off, 0 when no discount is running. */
+  percentOff: number;
   isBundle: boolean;
   /** One line per item inside a bundle. Empty for ordinary products. */
   includes: string[];
@@ -71,9 +73,11 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
           {product.isBundle ? "Gift Set" : GENDER_LABEL[product.gender]}
         </span>
 
-        {saving && (
+        {(product.percentOff > 0 || saving) && (
           <span className="pointer-events-none absolute right-3 top-3 rounded-sm bg-evergreen px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-cream">
-            Save {saving.percent}%
+            {product.percentOff > 0
+              ? product.percentOff + "% Off"
+              : "Save " + saving!.percent + "%"}
           </span>
         )}
       </div>

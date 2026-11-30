@@ -40,6 +40,10 @@ export const products = sqliteTable("Product", {
   codAllowed: integer("codAllowed", { mode: "boolean" }).notNull().default(true),
   // One free-gift option per line; the customer picks exactly one.
   giftOptions: text("giftOptions"),
+  // Whole percent off the normal price. 0 means no discount.
+  discountPercent: integer("discountPercent").notNull().default(0),
+  // Last day of the discount, YYYY-MM-DD. NULL means it runs until cleared.
+  discountUntil: text("discountUntil"),
   createdAt: isoTimestamp("createdAt").notNull(),
   updatedAt: isoTimestamp("updatedAt").notNull(),
 });

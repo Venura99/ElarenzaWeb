@@ -3,6 +3,7 @@ import Image from "next/image";
 import { desc } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { formatLKR } from "@/lib/format";
+import { activeDiscount, discountedPrice } from "@/lib/pricing";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
 
 // Reads live data from the database on every request, so it must not be
@@ -51,9 +52,14 @@ export default async function AdminProductsPage() {
               </tr>
             )}
             {products.map((product) => {
-              const minPrice = product.variants.length
+              const listPrice = product.variants.length
                 ? Math.min(...product.variants.map((v) => v.price))
                 : null;
+              // Shown as the customer sees it, so a discount left running by
+              // mistake is obvious from this list rather than from an order.
+              const percentOff = activeDiscount(product);
+              const minPrice =
+                listPrice === null ? null : discountedPrice(listPrice, percentOff);
               return (
                 <tr key={product.id} className="border-t border-gold-light/30">
                   <td className="px-4 py-3">
@@ -71,7 +77,22 @@ export default async function AdminProductsPage() {
                   </td>
                   <td className="px-4 py-3 font-medium text-ink">{product.name}</td>
                   <td className="px-4 py-3">{product.brand}</td>
-                  <td className="px-4 py-3">{minPrice !== null ? formatLKR(minPrice) : "-"}</td>
+                  <td className="px-4 py-3">
+                    {minPrice !== null ? formatLKR(minPrice) : "-"}
+                    {percentOff > 0 && listPrice !== null && (
+                      <>
+                        <span className="ml-1.5 text-xs text-ink-muted line-through">
+                          {formatLKR(listPrice)}
+                        </span>
+                        <span className="mt-1 block w-fit rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-800">
+                          {percentOff}% off
+                          {product.discountUntil
+                            ? " until " + product.discountUntil
+                            : ""}
+                        </span>
+                      </>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${

@@ -51,6 +51,10 @@ model Product {
   codAllowed  Boolean   @default(true)
   // One free-gift option per line; the customer picks exactly one.
   giftOptions String?
+  // Whole percent off the normal price. 0 means no discount.
+  discountPercent Int    @default(0)
+  // Last day of the discount, YYYY-MM-DD. Null means until cleared.
+  discountUntil String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

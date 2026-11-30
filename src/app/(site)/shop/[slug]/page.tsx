@@ -10,6 +10,7 @@ import { cloudinaryBlurUrl } from "@/lib/cloudinary-blur";
 import { brandSlug, toProductCards } from "@/lib/collections";
 import { asVariantType, bundleLines, formatLKR, savingOf } from "@/lib/format";
 import { giftOptionList, isExpired } from "@/lib/offers";
+import { activeDiscount, priceVariant } from "@/lib/pricing";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import AddToCartPanel from "@/components/site/AddToCartPanel";
 import ProductCard from "@/components/site/ProductCard";
@@ -40,7 +41,7 @@ export async function generateMetadata({
     return { title: "Product Not Found" };
   }
 
-  const prices = product.variants.map((v) => v.price);
+  const prices = product.variants.map((v) => priceVariant(v, product).price);
   const isBundle = product.variants.some((v) => v.type === "BUNDLE");
   const from = prices.length
     ? `${isBundle ? "" : "From "}Rs. ${Math.min(...prices).toLocaleString("en-LK")}. `
@@ -93,11 +94,15 @@ export default async function ProductDetailPage({
   const isBundle = product.variants.some((v) => v.type === "BUNDLE");
   const includes = bundleLines(product.bundleIncludes);
   const offerEnded = isExpired(product.availableUntil);
+  const percentOff = activeDiscount(product);
   // Only one variant can be the headline, and for a set there is only one.
   const headlineVariant = product.variants[0];
+  const headlinePriced = headlineVariant
+    ? priceVariant(headlineVariant, product)
+    : null;
   const headlineSaving =
-    headlineVariant && !offerEnded
-      ? savingOf(headlineVariant.price, headlineVariant.compareAtPrice)
+    headlinePriced && !offerEnded
+      ? savingOf(headlinePriced.price, headlinePriced.compareAt)
       : null;
 
   // Same house first, then anything else aimed at the same person. Gives every
@@ -137,7 +142,7 @@ export default async function ProductDetailPage({
     ...TESTIMONIALS.slice(offset),
     ...TESTIMONIALS.slice(0, offset),
   ].slice(0, 4);
-  const prices = product.variants.map((v) => v.price);
+  const prices = product.variants.map((v) => priceVariant(v, product).price);
   const inStock = product.variants.some((v) => v.stock > 0);
 
   // Deliberately carries no aggregateRating: the reviews this site collects
@@ -233,13 +238,23 @@ export default async function ProductDetailPage({
 
           {/* The one place the saving is spelled out in full. The price panel
               below shows the struck-through figure but does not repeat it. */}
-          {headlineSaving && headlineVariant?.compareAtPrice != null && (
+          {headlineSaving && headlinePriced?.compareAt != null && (
             <p className="mt-4 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-gold/40 bg-cream-soft px-3 py-2 text-sm text-ink">
               <span className="font-semibold">
-                Save {formatLKR(headlineSaving.amount)} ({headlineSaving.percent}%)
+                {percentOff > 0
+                  ? percentOff + "% off — save " + formatLKR(headlineSaving.amount)
+                  : "Save " +
+                    formatLKR(headlineSaving.amount) +
+                    " (" +
+                    headlineSaving.percent +
+                    "%)"}
               </span>
               <span className="text-ink-soft">
-                against {formatLKR(headlineVariant.compareAtPrice)} bought separately
+                {percentOff > 0
+                  ? "normally " + formatLKR(headlinePriced.compareAt)
+                  : "against " +
+                    formatLKR(headlinePriced.compareAt) +
+                    " bought separately"}
               </span>
             </p>
           )}
@@ -295,6 +310,8 @@ export default async function ProductDetailPage({
               giftOptions={giftOptionList(product.giftOptions)}
               availableUntil={product.availableUntil}
               codAllowed={product.codAllowed}
+              discountPercent={product.discountPercent}
+              discountUntil={product.discountUntil}
               variants={product.variants.map((v) => ({
                 ...v,
                 type: asVariantType(v.type),

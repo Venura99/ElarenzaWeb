@@ -34,6 +34,8 @@ export type ProductFormValues = {
   availableUntil: string;
   codAllowed: boolean;
   giftOptions: string;
+  discountPercent: number;
+  discountUntil: string;
   images: ExistingImage[];
   variants: Variant[];
 };
@@ -219,6 +221,53 @@ export default function ProductForm({
             <input type="checkbox" name="isActive" defaultChecked={initialValues.isActive} />
             Visible on shop
           </label>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-gold-light/50 bg-white p-6">
+        <h2 className="font-serif text-xl text-ink">Discount</h2>
+        <p className="mt-1 text-xs text-ink-soft">
+          A percentage off this product&apos;s normal price. The prices below
+          stay exactly as they are — the customer sees the old price struck
+          through and a &ldquo;20% Off&rdquo; badge, and clearing this field
+          puts everything back.
+        </p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Discount (%)">
+            <input
+              type="number"
+              name="discountPercent"
+              min={0}
+              max={90}
+              step={1}
+              defaultValue={
+                initialValues.discountPercent > 0
+                  ? initialValues.discountPercent
+                  : ""
+              }
+              placeholder="0"
+              className="input"
+            />
+            <span className="mt-1 block text-xs text-ink-soft">
+              Blank or 0 for no discount. Applies to every size of this
+              product.
+            </span>
+          </Field>
+
+          <Field label="Discount ends">
+            <input
+              type="date"
+              name="discountUntil"
+              defaultValue={initialValues.discountUntil}
+              className="input"
+            />
+            <span className="mt-1 block text-xs text-ink-soft">
+              The last day at the lower price, Sri Lankan time. After it the
+              price goes back on its own. Leave blank to run it until you
+              clear the discount yourself.
+            </span>
+          </Field>
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { formatLKR, savingOf, variantLabel, type VariantType } from "@/lib/format";
 import { offerDeadlineNote } from "@/lib/offers";
+import { priceVariant } from "@/lib/pricing";
 
 type Variant = {
   id: string;
@@ -27,6 +28,8 @@ export default function AddToCartPanel({
   giftOptions = [],
   availableUntil = null,
   codAllowed = true,
+  discountPercent = 0,
+  discountUntil = null,
 }: {
   productId: string;
   slug: string;
@@ -39,6 +42,8 @@ export default function AddToCartPanel({
   /** YYYY-MM-DD, or null when the product has no end date. */
   availableUntil?: string | null;
   codAllowed?: boolean;
+  discountPercent?: number;
+  discountUntil?: string | null;
 }) {
   const { addItem } = useCart();
   const router = useRouter();
@@ -61,9 +66,15 @@ export default function AddToCartPanel({
   const outOfStock = selected.stock <= 0;
   const deadline = offerDeadlineNote(availableUntil);
   const expired = deadline?.expired ?? false;
+
+  // The same helper the server prices with, so what is shown here and what
+  // is charged at checkout cannot drift apart.
+  const discount = { discountPercent, discountUntil };
+  const priced = priceVariant(selected, discount);
+
   // An offer that is over must stop advertising its saving: no struck-through
   // price, no "you save" badge. The price shown is simply the price.
-  const saving = expired ? null : savingOf(selected.price, selected.compareAtPrice);
+  const saving = expired ? null : savingOf(priced.price, priced.compareAt);
   const needsGift = giftOptions.length > 0 && !gift;
   // The server refuses an expired offer as well; this only saves the
   // customer from filling in a checkout that was never going to succeed.
@@ -83,7 +94,7 @@ export default function AddToCartPanel({
         image: imageUrl,
         variantId: selected.id,
         variantLabel: variantLabel(selected.type, selected.sizeMl),
-        price: selected.price,
+        price: priced.price,
         giftChoice: gift,
         codAllowed,
       },
@@ -150,7 +161,7 @@ export default function AddToCartPanel({
                     isSelected ? "text-gold-light" : "text-ink"
                   }`}
                 >
-                  {formatLKR(v.price)}
+                  {formatLKR(priceVariant(v, discount).price)}
                 </span>
               </button>
             );
@@ -161,19 +172,24 @@ export default function AddToCartPanel({
 
       <div className="border-y border-line py-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className="font-serif text-3xl text-ink">{formatLKR(selected.price)}</p>
-          {saving && selected.compareAtPrice !== null && (
+          <p className="font-serif text-3xl text-ink">{formatLKR(priced.price)}</p>
+          {saving && priced.compareAt !== null && (
             <p className="text-base text-ink-muted line-through">
-              {formatLKR(selected.compareAtPrice)}
+              {formatLKR(priced.compareAt)}
             </p>
           )}
           <p className="text-sm text-ink-muted">
             {variantLabel(selected.type, selected.sizeMl)}
           </p>
         </div>
+        {/* The product page prints the saving in full under the title and
+            passes showSavingBadge={false} when it does, so this never
+            repeats the same number on the same screen. */}
         {saving && showSavingBadge && (
           <p className="mt-2 inline-flex items-center rounded-sm bg-evergreen px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-cream">
-            You save {formatLKR(saving.amount)} ({saving.percent}%)
+            {priced.percentOff > 0
+              ? priced.percentOff + "% off — you save " + formatLKR(saving.amount)
+              : "You save " + formatLKR(saving.amount) + " (" + saving.percent + "%)"}
           </p>
         )}
       </div>

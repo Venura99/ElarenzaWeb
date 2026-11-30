@@ -16,6 +16,8 @@ const emptyValues: ProductFormValues = {
   availableUntil: "",
   codAllowed: true,
   giftOptions: "",
+  discountPercent: 0,
+  discountUntil: "",
   images: [],
   variants: [],
 };
