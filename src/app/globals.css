@@ -250,6 +250,91 @@ h2.font-serif {
     }
   }
 
+  /* ------------------------------------------------------------------
+     Flying Santa sleigh.
+
+     The whole cycle is one CSS animation rather than a JavaScript timer:
+     5s delay, then a 14s crossing, then it waits off-screen for the rest
+     of the 74s cycle and starts again. Nothing runs per frame on the main
+     thread, and there is no timer to leak or to start twice.
+
+     Timings are derived from two numbers, so changing either keeps the
+     crossing and the gap in step:
+       crossing 14s / cycle 74s = 18.92%
+     ------------------------------------------------------------------ */
+  .santa-sleigh {
+    position: absolute;
+    left: 0;
+    /* Clears the notice bar and the header together on a phone (about
+       109px), so he flies below the navigation rather than through it. */
+    top: 7.5rem;
+    width: 200px;
+    /* "backwards" matters: without it the element sits untransformed at the
+       top-left corner for the five seconds before the animation starts, in
+       full view. The fill applies the 0% keyframe during the delay, so Santa
+       waits off-screen to the right as he should. */
+    animation: santa-fly 74s linear 5s infinite backwards;
+  }
+
+  @media (min-width: 640px) {
+    .santa-sleigh {
+      top: 14vh;
+      width: 352px;
+    }
+  }
+
+  @keyframes santa-fly {
+    /* Its left edge starts at the right edge of the viewport, so it is
+       fully outside before it moves. */
+    0% {
+      transform: translate3d(100vw, 0, 0);
+    }
+    /* Its right edge finishes at the left edge of the viewport. */
+    18.92% {
+      transform: translate3d(-100%, 0, 0);
+    }
+    /* Held off-screen for the gap, then it snaps back at the loop
+       boundary. Without this hold it would drift slowly backwards
+       across the page during the wait. */
+    100% {
+      transform: translate3d(-100%, 0, 0);
+    }
+  }
+
+  /* A separate element from the one that travels, so the bob and the
+     crossing never fight over one transform. */
+  .santa-sleigh__bob {
+    animation: santa-bob 3.4s ease-in-out infinite;
+  }
+
+  @keyframes santa-bob {
+    0%,
+    100% {
+      transform: translate3d(0, -7px, 0);
+    }
+    50% {
+      transform: translate3d(0, 7px, 0);
+    }
+  }
+
+  /* The artwork is drawn with the reindeer leading to the right. Mirrored
+     here so Santa faces the way he is travelling; drop this one line to
+     fly him the other way. */
+  .santa-sleigh__art {
+    transform: scaleX(-1);
+    width: 100%;
+    height: auto;
+  }
+
+  /* The blanket reduced-motion rule above already parks the animation at
+     its end state, off-screen. This says so outright rather than relying
+     on that side effect. */
+  @media (prefers-reduced-motion: reduce) {
+    .santa-sleigh-layer {
+      display: none;
+    }
+  }
+
   /* A thin gold rule used under section headings. */
   .rule-gold::after {
     content: "";

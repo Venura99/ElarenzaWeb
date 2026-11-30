@@ -7,6 +7,7 @@ export const FESTIVE_MODE_KEY = "festive_mode";
 export const FESTIVE_MESSAGE_KEY = "festive_message";
 export const FESTIVE_SNOW_KEY = "festive_snow";
 export const FESTIVE_DECOR_KEY = "festive_decor";
+export const FESTIVE_SLEIGH_KEY = "festive_sleigh";
 export const BANK_TRANSFER_ENABLED_KEY = "bank_transfer_enabled";
 export const BANK_ACCOUNT_NAME_KEY = "bank_account_name";
 export const BANK_ACCOUNT_NUMBER_KEY = "bank_account_number";
@@ -114,6 +115,20 @@ export async function getFestiveDecor(): Promise<boolean> {
 
 export async function setFestiveDecor(enabled: boolean) {
   await writeValue(FESTIVE_DECOR_KEY, enabled ? "on" : "off");
+}
+
+/**
+ * The flying sleigh. Off unless it is switched on, unlike the snow and the
+ * decorations: it is a 150KB animation that crosses the whole page, so it is
+ * something a shop opts into rather than something that turns up on its own
+ * the next time the site deploys.
+ */
+export async function getFestiveSleigh(): Promise<boolean> {
+  return readFlag(FESTIVE_SLEIGH_KEY, false);
+}
+
+export async function setFestiveSleigh(enabled: boolean) {
+  await writeValue(FESTIVE_SLEIGH_KEY, enabled ? "on" : "off");
 }
 
 /**

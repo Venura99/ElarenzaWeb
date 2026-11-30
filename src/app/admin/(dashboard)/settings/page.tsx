@@ -5,6 +5,7 @@ import {
   getFestiveDecor,
   getFestiveMessage,
   getFestiveMode,
+  getFestiveSleigh,
   getFestiveSnow,
   getPayzyFeePercent,
 } from "@/lib/settings";
@@ -27,6 +28,7 @@ export default async function AdminSettingsPage() {
     festiveMessage,
     festiveSnow,
     festiveDecor,
+    festiveSleigh,
     bankDetails,
   ] = await Promise.all([
     getDeliveryFee(),
@@ -35,6 +37,7 @@ export default async function AdminSettingsPage() {
     getFestiveMessage(),
     getFestiveSnow(),
     getFestiveDecor(),
+    getFestiveSleigh(),
     getBankDetails(),
   ]);
 
@@ -58,6 +61,7 @@ export default async function AdminSettingsPage() {
           message={festiveMessage}
           snow={festiveSnow}
           decorations={festiveDecor}
+          sleigh={festiveSleigh}
         />
       </div>
     </div>

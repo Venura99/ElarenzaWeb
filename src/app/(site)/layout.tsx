@@ -3,6 +3,7 @@ import {
   getFestiveDecor,
   getFestiveMessage,
   getFestiveMode,
+  getFestiveSleigh,
   getFestiveSnow,
 } from "@/lib/settings";
 import Header from "@/components/site/Header";
@@ -10,6 +11,7 @@ import Footer from "@/components/site/Footer";
 import WhatsAppFab from "@/components/site/WhatsAppFab";
 import AnnouncementBar from "@/components/site/AnnouncementBar";
 import Snowfall from "@/components/site/Snowfall";
+import SantaSleigh from "@/components/site/SantaSleigh";
 
 // The festive flags are read per request so switching them in the admin panel
 // takes effect without a deploy.
@@ -24,13 +26,14 @@ export default async function SiteLayout({
 
   // The rest is only read when the master switch is on, so the ordinary site
   // costs no extra queries.
-  const [message, snow, decorations] = festive
+  const [message, snow, decorations, sleigh] = festive
     ? await Promise.all([
         getFestiveMessage(),
         getFestiveSnow(),
         getFestiveDecor(),
+        getFestiveSleigh(),
       ])
-    : ["", false, false];
+    : ["", false, false, false];
 
   return (
     <CartProvider>
@@ -40,6 +43,7 @@ export default async function SiteLayout({
       <Footer />
       <WhatsAppFab />
       {festive && snow && <Snowfall />}
+      {festive && sleigh && <SantaSleigh />}
     </CartProvider>
   );
 }

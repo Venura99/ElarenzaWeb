@@ -7,6 +7,7 @@ import {
   setFestiveDecor,
   setFestiveMessage,
   setFestiveMode,
+  setFestiveSleigh,
   setFestiveSnow,
   setPayzyFeePercent,
 } from "@/lib/settings";
@@ -116,6 +117,7 @@ export async function updateFestiveModeAction(
   await setFestiveMode(enabled);
   await setFestiveSnow(formData.get("festiveSnow") === "on");
   await setFestiveDecor(formData.get("festiveDecor") === "on");
+  await setFestiveSleigh(formData.get("festiveSleigh") === "on");
   if (message) await setFestiveMessage(message);
 
   // The flag is read in the site layout, so every storefront page is affected.

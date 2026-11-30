@@ -14,11 +14,13 @@ export default function FestiveModeForm({
   message,
   snow,
   decorations,
+  sleigh,
 }: {
   enabled: boolean;
   message: string;
   snow: boolean;
   decorations: boolean;
+  sleigh: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
     updateFestiveModeAction,
@@ -85,6 +87,23 @@ export default function FestiveModeForm({
             <span className="mt-0.5 block text-xs text-ink-muted">
               A hat on the logo and a strip of twinkling bulbs under the
               header.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 py-1.5">
+          <input
+            type="checkbox"
+            name="festiveSleigh"
+            defaultChecked={sleigh}
+            className="mt-0.5 h-4 w-4 accent-[#1d4435]"
+          />
+          <span className="text-sm text-ink">
+            Flying Santa sleigh
+            <span className="mt-0.5 block text-xs text-ink-muted">
+              Santa and his reindeer cross the page about once a minute.
+              Adds a 150KB animation to every page, so it only loads while
+              this is on.
             </span>
           </span>
         </label>
