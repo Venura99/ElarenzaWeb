@@ -101,7 +101,7 @@ export default async function ProductDetailPage({
     ? priceVariant(headlineVariant, product)
     : null;
   const headlineSaving =
-    headlinePriced && !offerEnded
+    headlinePriced && !offerEnded && percentOff === 0
       ? savingOf(headlinePriced.price, headlinePriced.compareAt)
       : null;
 
@@ -241,20 +241,11 @@ export default async function ProductDetailPage({
           {headlineSaving && headlinePriced?.compareAt != null && (
             <p className="mt-4 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-gold/40 bg-cream-soft px-3 py-2 text-sm text-ink">
               <span className="font-semibold">
-                {percentOff > 0
-                  ? percentOff + "% off — save " + formatLKR(headlineSaving.amount)
-                  : "Save " +
-                    formatLKR(headlineSaving.amount) +
-                    " (" +
-                    headlineSaving.percent +
-                    "%)"}
+                Save {formatLKR(headlineSaving.amount)} ({headlineSaving.percent}
+                %)
               </span>
               <span className="text-ink-soft">
-                {percentOff > 0
-                  ? "normally " + formatLKR(headlinePriced.compareAt)
-                  : "against " +
-                    formatLKR(headlinePriced.compareAt) +
-                    " bought separately"}
+                against {formatLKR(headlinePriced.compareAt)} bought separately
               </span>
             </p>
           )}

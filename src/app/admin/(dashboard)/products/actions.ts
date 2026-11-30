@@ -37,6 +37,7 @@ type VariantInput = {
   sizeMl: number;
   price: number;
   compareAtPrice: number | null;
+  discountApplies: boolean;
   stock: number;
 };
 
@@ -86,6 +87,9 @@ function parseVariants(json: string): VariantInput[] {
             compareAtPrice <= 0
               ? null
               : compareAtPrice,
+          // Absent means included: a variant saved before this existed, or
+          // by anything that does not know about it, keeps the old behaviour.
+          discountApplies: v.discountApplies !== false,
           stock: Number(v.stock),
         };
       })

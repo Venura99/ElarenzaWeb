@@ -78,6 +78,8 @@ model ProductVariant {
   price     Float
   // What the contents would cost bought separately. Shown struck through.
   compareAtPrice Float?
+  // Whether the product's discount reaches this size.
+  discountApplies Boolean @default(true)
   stock     Int         @default(0)
   productId String
   product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)

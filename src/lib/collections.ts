@@ -1,7 +1,7 @@
 import type { ProductCardData } from "@/components/site/ProductCard";
 import { bundleLines } from "@/lib/format";
 import { isExpired } from "@/lib/offers";
-import { priceVariant } from "@/lib/pricing";
+import { priceProduct } from "@/lib/pricing";
 
 /**
  * Landing pages for the ways people actually search.
@@ -127,7 +127,12 @@ export function toProductCards(
     discountPercent?: number;
     discountUntil?: string | null;
     images: { url: string }[];
-    variants: { type?: string; price: number; compareAtPrice?: number | null }[];
+    variants: {
+      type?: string;
+      price: number;
+      compareAtPrice?: number | null;
+      discountApplies?: boolean;
+    }[];
   }[]
 ): ProductCardData[] {
   return products.map((product) => {
@@ -136,14 +141,10 @@ export function toProductCards(
       discountUntil: product.discountUntil,
     };
 
-    // The comparison price has to come from the same variant the "from" price
-    // does, or the two numbers would describe different things. A percentage
-    // applies evenly, so the cheapest variant stays the cheapest after it.
-    const cheapest = product.variants.reduce<
-      { price: number; compareAtPrice?: number | null } | null
-    >((best, v) => (best === null || v.price < best.price ? v : best), null);
-
-    const priced = cheapest ? priceVariant(cheapest, discount) : null;
+    // Priced across every variant: a discount that reaches only the full
+    // bottle can change which size is cheapest, so the "from" figure cannot
+    // be found before the discount is applied.
+    const priced = priceProduct(product.variants, discount);
     // An offer that has ended keeps its price but drops the claim about it.
     const ended = isExpired(product.availableUntil);
 
@@ -153,9 +154,10 @@ export function toProductCards(
       brand: product.brand,
       gender: product.gender as ProductCardData["gender"],
       imageUrl: product.images[0]?.url ?? null,
-      minPrice: priced ? priced.price : null,
-      compareAtPrice: ended ? null : (priced?.compareAt ?? null),
-      percentOff: ended ? 0 : (priced?.percentOff ?? 0),
+      minPrice: priced.price,
+      compareAtPrice: ended ? null : priced.compareAt,
+      percentOff: ended ? 0 : priced.percentOff,
+      bestPercentOff: ended ? 0 : priced.bestPercentOff,
       isBundle: product.variants.some((v) => v.type === "BUNDLE"),
       includes: bundleLines(product.bundleIncludes),
     };

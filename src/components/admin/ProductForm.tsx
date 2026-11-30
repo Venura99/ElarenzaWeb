@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Spinner from "@/components/site/Spinner";
-import type { VariantType } from "@/lib/format";
+import { formatLKR, type VariantType } from "@/lib/format";
+import { discountedPrice } from "@/lib/pricing";
 
 type Variant = {
   id: string;
@@ -13,6 +14,8 @@ type Variant = {
   price: number;
   /** What the contents would cost bought separately. Null hides the saving. */
   compareAtPrice: number | null;
+  /** Whether the product's discount reaches this size. */
+  discountApplies: boolean;
   stock: number;
 };
 
@@ -74,7 +77,24 @@ export default function ProductForm({
   const [variants, setVariants] = useState<Variant[]>(
     initialValues.variants.length > 0
       ? initialValues.variants
-      : [{ id: nextId(), type: "DECANT", sizeMl: 5, price: 0, compareAtPrice: null, stock: 10 }]
+      : [
+          {
+            id: nextId(),
+            type: "DECANT",
+            sizeMl: 5,
+            price: 0,
+            compareAtPrice: null,
+            discountApplies: true,
+            stock: 10,
+          },
+        ]
+  );
+
+  // Held in state rather than read at submit time so the variant rows can
+  // show which sizes the discount reaches, and what each one will cost,
+  // while it is being typed.
+  const [discountPercent, setDiscountPercent] = useState(
+    initialValues.discountPercent
   );
   const [existingImages, setExistingImages] = useState<ExistingImage[]>(initialValues.images);
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
@@ -82,7 +102,15 @@ export default function ProductForm({
   function addVariant() {
     setVariants((prev) => [
       ...prev,
-      { id: nextId(), type: "DECANT", sizeMl: 10, price: 0, compareAtPrice: null, stock: 10 },
+      {
+        id: nextId(),
+        type: "DECANT",
+        sizeMl: 10,
+        price: 0,
+        compareAtPrice: null,
+        discountApplies: true,
+        stock: 10,
+      },
     ]);
   }
 
@@ -117,6 +145,7 @@ export default function ProductForm({
           sizeMl: v.type === "BUNDLE" ? 0 : v.sizeMl,
           price: v.price,
           compareAtPrice: v.compareAtPrice,
+          discountApplies: v.discountApplies,
           stock: v.stock,
         }))
       )
@@ -241,17 +270,18 @@ export default function ProductForm({
               min={0}
               max={90}
               step={1}
-              defaultValue={
-                initialValues.discountPercent > 0
-                  ? initialValues.discountPercent
-                  : ""
+              value={discountPercent > 0 ? discountPercent : ""}
+              onChange={(e) =>
+                setDiscountPercent(
+                  e.target.value === "" ? 0 : Number(e.target.value)
+                )
               }
               placeholder="0"
               className="input"
             />
             <span className="mt-1 block text-xs text-ink-soft">
-              Blank or 0 for no discount. Applies to every size of this
-              product.
+              Blank or 0 for no discount. Choose which sizes it applies to
+              under Variants &amp; Pricing below — by default, all of them.
             </span>
           </Field>
 
@@ -380,7 +410,9 @@ export default function ProductForm({
           {variants.map((v) => (
             <div
               key={v.id}
-              className="grid grid-cols-2 gap-3 rounded-xl border border-gold-light/40 p-3 sm:grid-cols-6 sm:items-end"
+              className={`grid grid-cols-2 gap-3 rounded-xl border border-gold-light/40 p-3 sm:items-end ${
+                discountPercent > 0 ? "sm:grid-cols-7" : "sm:grid-cols-6"
+              }`}
             >
               <Field label="Type">
                 <select
@@ -439,6 +471,26 @@ export default function ProductForm({
                   className="input"
                 />
               </Field>
+              {discountPercent > 0 && (
+                <Field label={discountPercent + "% off?"}>
+                  <label className="flex h-10 items-center gap-2 text-sm text-ink-soft">
+                    <input
+                      type="checkbox"
+                      checked={v.discountApplies}
+                      onChange={(e) =>
+                        updateVariant(v.id, { discountApplies: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-[#1d4435]"
+                    />
+                    <span className="tabular-nums">
+                      {v.discountApplies
+                        ? formatLKR(discountedPrice(v.price, discountPercent))
+                        : formatLKR(v.price)}
+                    </span>
+                  </label>
+                </Field>
+              )}
+
               <button
                 type="button"
                 onClick={() => removeVariant(v.id)}

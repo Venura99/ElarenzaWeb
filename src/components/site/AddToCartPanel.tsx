@@ -13,6 +13,8 @@ type Variant = {
   sizeMl: number;
   price: number;
   compareAtPrice: number | null;
+  /** Whether the product's discount reaches this size. */
+  discountApplies?: boolean;
   stock: number;
 };
 

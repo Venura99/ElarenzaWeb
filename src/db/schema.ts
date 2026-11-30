@@ -64,6 +64,9 @@ export const productVariants = sqliteTable("ProductVariant", {
   // What this would cost bought as separate items. Rendered struck through
   // beside the price. NULL means there is no comparison to draw.
   compareAtPrice: real("compareAtPrice"),
+  // Whether the product's discount reaches this size. Defaults to true, so
+  // a discount with nothing unticked behaves as it always has.
+  discountApplies: integer("discountApplies", { mode: "boolean" }).notNull().default(true),
   stock: integer("stock").notNull().default(0),
   productId: text("productId").notNull(),
 });

@@ -37,6 +37,8 @@ const COLUMNS = [
   // Per-product Christmas / seasonal discount.
   { table: "Product", column: "discountPercent", type: "INTEGER NOT NULL DEFAULT 0" },
   { table: "Product", column: "discountUntil", type: "TEXT" },
+  // Which sizes that discount reaches.
+  { table: "ProductVariant", column: "discountApplies", type: "INTEGER NOT NULL DEFAULT 1" },
 ];
 
 const target = process.argv[2];
