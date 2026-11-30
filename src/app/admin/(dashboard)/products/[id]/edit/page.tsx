@@ -34,6 +34,9 @@ export default async function EditProductPage({
     featured: product.featured,
     isActive: product.isActive,
     bundleIncludes: product.bundleIncludes ?? "",
+    availableUntil: product.availableUntil ?? "",
+    codAllowed: product.codAllowed,
+    giftOptions: product.giftOptions ?? "",
     images: product.images.map((img) => ({ id: img.id, url: img.url })),
     variants: product.variants.map((v) => ({
       id: v.id,

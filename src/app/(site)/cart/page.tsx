@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCart } from "@/context/CartContext";
+import { useCart, lineIdOf } from "@/context/CartContext";
 import { formatLKR } from "@/lib/format";
 
 export default function CartPage() {
@@ -39,9 +39,13 @@ export default function CartPage() {
       </h1>
 
       <div className="mt-8 divide-y divide-line rounded-lg border border-line bg-paper">
-        {items.map((item) => (
+        {items.map((item) => {
+          // Two of the same bundle with different free gifts are separate
+          // lines, so every control below addresses the line, not the variant.
+          const lineId = lineIdOf(item);
+          return (
           <div
-            key={item.variantId}
+            key={lineId}
             className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4"
           >
             <div className="flex items-start gap-3 sm:flex-1 sm:items-center sm:gap-4">
@@ -69,6 +73,12 @@ export default function CartPage() {
                   {item.name}
                 </Link>
                 <p className="text-sm text-ink-soft">{item.variantLabel}</p>
+                {item.giftChoice && (
+                  <p className="mt-1 text-xs text-evergreen">
+                    <span aria-hidden="true">✓</span> Free gift:{" "}
+                    <span className="font-medium">{item.giftChoice}</span>
+                  </p>
+                )}
                 <p className="mt-1 text-sm font-semibold text-gold-dark">
                   {formatLKR(item.price)}
                 </p>
@@ -76,7 +86,7 @@ export default function CartPage() {
 
               <button
                 type="button"
-                onClick={() => removeItem(item.variantId)}
+                onClick={() => removeItem(lineId)}
                 aria-label={`Remove ${item.name} from cart`}
                 className="-mt-1 shrink-0 px-1 text-xl leading-none text-red-500 hover:text-red-700 sm:hidden"
               >
@@ -89,7 +99,7 @@ export default function CartPage() {
               <div className="flex items-center rounded-md border border-line-strong">
                 <button
                   type="button"
-                  onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                  onClick={() => updateQuantity(lineId, item.quantity - 1)}
                   aria-label={`Decrease quantity of ${item.name}`}
                   className="h-10 w-10 text-lg leading-none text-ink-soft transition hover:bg-cream-soft hover:text-ink"
                 >
@@ -103,7 +113,7 @@ export default function CartPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                  onClick={() => updateQuantity(lineId, item.quantity + 1)}
                   aria-label={`Increase quantity of ${item.name}`}
                   className="h-10 w-10 text-lg leading-none text-ink-soft transition hover:bg-cream-soft hover:text-ink"
                 >
@@ -117,7 +127,7 @@ export default function CartPage() {
 
               <button
                 type="button"
-                onClick={() => removeItem(item.variantId)}
+                onClick={() => removeItem(lineId)}
                 aria-label={`Remove ${item.name} from cart`}
                 className="hidden shrink-0 px-1 text-xl leading-none text-red-500 hover:text-red-700 sm:block"
               >
@@ -125,7 +135,8 @@ export default function CartPage() {
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mt-6 flex flex-col gap-5 rounded-lg border border-line bg-cream-soft p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
@@ -135,7 +146,10 @@ export default function CartPage() {
           </p>
           <p className="mt-1 font-serif text-3xl text-ink">{formatLKR(subtotal)}</p>
           <p className="mt-2 text-xs text-ink-soft">
-            Delivery calculated at checkout. Cash on delivery available.
+            Delivery calculated at checkout.
+            {items.some((i) => i.giftChoice)
+              ? " Payment options are shown at checkout."
+              : " Cash on delivery available."}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:items-end">

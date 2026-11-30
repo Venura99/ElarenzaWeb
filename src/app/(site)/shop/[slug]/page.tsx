@@ -9,6 +9,7 @@ import { BUSINESS } from "@/lib/constants";
 import { cloudinaryBlurUrl } from "@/lib/cloudinary-blur";
 import { brandSlug, toProductCards } from "@/lib/collections";
 import { asVariantType, bundleLines, formatLKR, savingOf } from "@/lib/format";
+import { giftOptionList, isExpired } from "@/lib/offers";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import AddToCartPanel from "@/components/site/AddToCartPanel";
 import ProductCard from "@/components/site/ProductCard";
@@ -91,11 +92,13 @@ export default async function ProductDetailPage({
 
   const isBundle = product.variants.some((v) => v.type === "BUNDLE");
   const includes = bundleLines(product.bundleIncludes);
+  const offerEnded = isExpired(product.availableUntil);
   // Only one variant can be the headline, and for a set there is only one.
   const headlineVariant = product.variants[0];
-  const headlineSaving = headlineVariant
-    ? savingOf(headlineVariant.price, headlineVariant.compareAtPrice)
-    : null;
+  const headlineSaving =
+    headlineVariant && !offerEnded
+      ? savingOf(headlineVariant.price, headlineVariant.compareAtPrice)
+      : null;
 
   // Same house first, then anything else aimed at the same person. Gives every
   // product page outbound links into the catalogue instead of being a dead end.
@@ -289,6 +292,9 @@ export default async function ProductDetailPage({
               name={product.name}
               imageUrl={mainImage}
               showSavingBadge={!headlineSaving}
+              giftOptions={giftOptionList(product.giftOptions)}
+              availableUntil={product.availableUntil}
+              codAllowed={product.codAllowed}
               variants={product.variants.map((v) => ({
                 ...v,
                 type: asVariantType(v.type),

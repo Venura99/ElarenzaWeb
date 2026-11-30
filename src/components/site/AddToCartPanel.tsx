@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { formatLKR, savingOf, variantLabel, type VariantType } from "@/lib/format";
+import { offerDeadlineNote } from "@/lib/offers";
 
 type Variant = {
   id: string;
@@ -23,6 +24,9 @@ export default function AddToCartPanel({
   // A bundle explains its saving in full above the fold, so repeating it
   // here would state the same number twice on one screen.
   showSavingBadge = true,
+  giftOptions = [],
+  availableUntil = null,
+  codAllowed = true,
 }: {
   productId: string;
   slug: string;
@@ -30,12 +34,20 @@ export default function AddToCartPanel({
   imageUrl: string | null;
   variants: Variant[];
   showSavingBadge?: boolean;
+  /** Free gift options; when present exactly one must be chosen. */
+  giftOptions?: string[];
+  /** YYYY-MM-DD, or null when the product has no end date. */
+  availableUntil?: string | null;
+  codAllowed?: boolean;
 }) {
   const { addItem } = useCart();
   const router = useRouter();
   const [variantId, setVariantId] = useState(variants[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  // Deliberately not pre-selected: picking the free gift for somebody is how
+  // you end up posting the wrong one.
+  const [gift, setGift] = useState<string | null>(null);
 
   const selected = useMemo(
     () => variants.find((v) => v.id === variantId) ?? variants[0],
@@ -47,14 +59,22 @@ export default function AddToCartPanel({
   }
 
   const outOfStock = selected.stock <= 0;
-  const saving = savingOf(selected.price, selected.compareAtPrice);
+  const deadline = offerDeadlineNote(availableUntil);
+  const expired = deadline?.expired ?? false;
+  // An offer that is over must stop advertising its saving: no struck-through
+  // price, no "you save" badge. The price shown is simply the price.
+  const saving = expired ? null : savingOf(selected.price, selected.compareAtPrice);
+  const needsGift = giftOptions.length > 0 && !gift;
+  // The server refuses an expired offer as well; this only saves the
+  // customer from filling in a checkout that was never going to succeed.
+  const blocked = outOfStock || expired || needsGift;
 
   // A gift set is one fixed thing. Offering a "select size" group with a
   // single option in it only makes the page look unfinished.
   const showSizePicker = !(variants.length === 1 && variants[0].type === "BUNDLE");
 
   function handleAdd() {
-    if (!selected || outOfStock) return;
+    if (!selected || blocked) return;
     addItem(
       {
         productId,
@@ -64,6 +84,8 @@ export default function AddToCartPanel({
         variantId: selected.id,
         variantLabel: variantLabel(selected.type, selected.sizeMl),
         price: selected.price,
+        giftChoice: gift,
+        codAllowed,
       },
       quantity
     );
@@ -74,6 +96,21 @@ export default function AddToCartPanel({
   // Nobody should have to click each size to find out what it costs.
   return (
     <div className="space-y-6">
+      {deadline && (
+        <p
+          className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
+            deadline.expired
+              ? "bg-cream-soft text-ink-soft"
+              : deadline.urgent
+                ? "bg-evergreen text-cream"
+                : "border border-gold/40 bg-cream-soft text-ink"
+          }`}
+        >
+          <span aria-hidden="true">{deadline.expired ? "·" : "◷"}</span>
+          {deadline.text}
+        </p>
+      )}
+
       {showSizePicker && (
       <div>
         <p className="label">Select size</p>
@@ -141,6 +178,52 @@ export default function AddToCartPanel({
         )}
       </div>
 
+      {giftOptions.length > 0 && !expired && (
+        <fieldset>
+          <legend className="label">
+            Choose your free gift <span className="text-gold-dark">*</span>
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {giftOptions.map((option) => {
+              const isSelected = gift === option;
+              return (
+                <label
+                  key={option}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2.5 text-sm transition ${
+                    isSelected
+                      ? "border-ink bg-ink text-cream"
+                      : "border-line-strong text-ink hover:border-ink"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="giftChoice"
+                    value={option}
+                    checked={isSelected}
+                    onChange={() => setGift(option)}
+                    className="h-4 w-4 accent-[#1d4435]"
+                  />
+                  <span className="leading-snug">{option}</span>
+                </label>
+              );
+            })}
+          </div>
+          {needsGift && (
+            <p className="mt-2 text-xs text-ink-muted">
+              Pick one to continue — it ships free with this set.
+            </p>
+          )}
+        </fieldset>
+      )}
+
+      {!codAllowed && !expired && (
+        <p className="rounded-md border border-line bg-cream-soft px-3 py-2.5 text-sm text-ink-soft">
+          <span className="font-medium text-ink">Prepaid only.</span> This offer
+          is available by card or bank transfer — cash on delivery cannot be
+          used for it.
+        </p>
+      )}
+
       {!outOfStock && selected.stock <= 5 && (
         <p className="text-sm font-medium text-gold-dark">
           Only {selected.stock} left in stock
@@ -179,10 +262,18 @@ export default function AddToCartPanel({
         <button
           type="button"
           onClick={handleAdd}
-          disabled={outOfStock}
+          disabled={blocked}
           className="btn btn-primary flex-1"
         >
-          {outOfStock ? "Sold Out" : justAdded ? "Added to cart ✓" : "Add to Cart"}
+          {expired
+            ? "Offer Ended"
+            : outOfStock
+              ? "Sold Out"
+              : needsGift
+                ? "Choose Your Free Gift"
+                : justAdded
+                  ? "Added to cart ✓"
+                  : "Add to Cart"}
         </button>
       </div>
 
@@ -197,7 +288,8 @@ export default function AddToCartPanel({
       )}
 
       <p className="text-xs leading-relaxed text-ink-muted">
-        Cash on delivery available · Islandwide delivery in 2–5 working days
+        {codAllowed ? "Cash on delivery available · " : ""}Islandwide delivery
+        in 2–5 working days
       </p>
     </div>
   );

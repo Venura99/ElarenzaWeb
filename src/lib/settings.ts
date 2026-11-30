@@ -7,6 +7,11 @@ export const FESTIVE_MODE_KEY = "festive_mode";
 export const FESTIVE_MESSAGE_KEY = "festive_message";
 export const FESTIVE_SNOW_KEY = "festive_snow";
 export const FESTIVE_DECOR_KEY = "festive_decor";
+export const BANK_TRANSFER_ENABLED_KEY = "bank_transfer_enabled";
+export const BANK_ACCOUNT_NAME_KEY = "bank_account_name";
+export const BANK_ACCOUNT_NUMBER_KEY = "bank_account_number";
+export const BANK_NAME_KEY = "bank_name";
+export const BANK_BRANCH_KEY = "bank_branch";
 
 const DEFAULT_DELIVERY_FEE = 450;
 const DEFAULT_PAYZY_FEE_PERCENT = 9;
@@ -109,6 +114,62 @@ export async function getFestiveDecor(): Promise<boolean> {
 
 export async function setFestiveDecor(enabled: boolean) {
   await writeValue(FESTIVE_DECOR_KEY, enabled ? "on" : "off");
+}
+
+/**
+ * Bank transfer details.
+ *
+ * Held as settings rather than in code so the account can be changed from the
+ * admin panel — these are the digits a customer types into their banking app,
+ * and a wrong one costs a sale and a refund.
+ */
+export type BankDetails = {
+  enabled: boolean;
+  accountName: string;
+  accountNumber: string;
+  bankName: string;
+  branch: string;
+};
+
+async function readText(key: string): Promise<string> {
+  const row = await db.query.settings.findFirst({
+    where: eq(schema.settings.key, key),
+  });
+  return row?.value?.trim() ?? "";
+}
+
+export async function getBankDetails(): Promise<BankDetails> {
+  const [enabled, accountName, accountNumber, bankName, branch] = await Promise.all([
+    readFlag(BANK_TRANSFER_ENABLED_KEY, false),
+    readText(BANK_ACCOUNT_NAME_KEY),
+    readText(BANK_ACCOUNT_NUMBER_KEY),
+    readText(BANK_NAME_KEY),
+    readText(BANK_BRANCH_KEY),
+  ]);
+
+  return { enabled, accountName, accountNumber, bankName, branch };
+}
+
+/**
+ * Offered only when it is switched on *and* the account is actually filled
+ * in. Showing a customer a payment method with no account to pay into is
+ * worse than not offering it.
+ */
+export function bankTransferUsable(details: BankDetails): boolean {
+  return Boolean(
+    details.enabled &&
+      details.accountName &&
+      details.accountNumber &&
+      details.bankName
+  );
+}
+
+export async function setBankDetails(details: BankDetails) {
+  await writeValue(BANK_TRANSFER_ENABLED_KEY, details.enabled ? "on" : "off");
+  await writeValue(BANK_ACCOUNT_NAME_KEY, details.accountName.trim().slice(0, 120));
+  await writeValue(BANK_ACCOUNT_NUMBER_KEY, details.accountNumber.trim().slice(0, 40));
+  await writeValue(BANK_NAME_KEY, details.bankName.trim().slice(0, 80));
+  await writeValue(BANK_BRANCH_KEY, details.branch.trim().slice(0, 80));
 }
 
 /** Rounded to whole rupees because that is the unit Payzy is charged in. */

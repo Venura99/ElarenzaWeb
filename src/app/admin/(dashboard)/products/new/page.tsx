@@ -13,6 +13,9 @@ const emptyValues: ProductFormValues = {
   featured: false,
   isActive: true,
   bundleIncludes: "",
+  availableUntil: "",
+  codAllowed: true,
+  giftOptions: "",
   images: [],
   variants: [],
 };

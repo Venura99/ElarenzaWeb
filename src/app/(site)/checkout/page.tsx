@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { getDeliveryFee, getPayzyFeePercent } from "@/lib/settings";
+import {
+  bankTransferUsable,
+  getBankDetails,
+  getDeliveryFee,
+  getPayzyFeePercent,
+} from "@/lib/settings";
 import { payzyConfigured } from "@/lib/payzy";
 import CheckoutClient from "./CheckoutClient";
 
@@ -13,9 +18,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
-  const [deliveryFee, payzyFeePercent] = await Promise.all([
+  const [deliveryFee, payzyFeePercent, bank] = await Promise.all([
     getDeliveryFee(),
     getPayzyFeePercent(),
+    getBankDetails(),
   ]);
 
   return (
@@ -23,6 +29,7 @@ export default async function CheckoutPage() {
       deliveryFee={deliveryFee}
       onlinePaymentAvailable={payzyConfigured()}
       payzyFeePercent={payzyFeePercent}
+      bankTransferAvailable={bankTransferUsable(bank)}
     />
   );
 }

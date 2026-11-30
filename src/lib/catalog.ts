@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { brandSlug, toProductCards, type Collection } from "@/lib/collections";
+import { isExpired } from "@/lib/offers";
 
 /** Catalogue queries backing the collection and brand landing pages. */
 
@@ -31,7 +32,7 @@ export async function getCollectionProducts(collection: Collection) {
     orderBy: [desc(schema.products.createdAt)],
   });
 
-  return toProductCards(products);
+  return toProductCards(products.filter((p) => !isExpired(p.availableUntil)));
 }
 
 /**
@@ -63,7 +64,7 @@ export async function getBundles(limit = 3) {
     limit,
   });
 
-  return toProductCards(products);
+  return toProductCards(products.filter((p) => !isExpired(p.availableUntil)));
 }
 
 /** Distinct brands that currently have at least one active product. */

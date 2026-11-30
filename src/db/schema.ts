@@ -33,6 +33,13 @@ export const products = sqliteTable("Product", {
   isActive: integer("isActive", { mode: "boolean" }).notNull().default(true),
   // One included item per line. Only filled in for bundles / gift sets.
   bundleIncludes: text("bundleIncludes"),
+  // Last day the product can be bought, as YYYY-MM-DD in Sri Lankan time.
+  // NULL means it is always available.
+  availableUntil: text("availableUntil"),
+  // Discounted bundles are usually prepaid only.
+  codAllowed: integer("codAllowed", { mode: "boolean" }).notNull().default(true),
+  // One free-gift option per line; the customer picks exactly one.
+  giftOptions: text("giftOptions"),
   createdAt: isoTimestamp("createdAt").notNull(),
   updatedAt: isoTimestamp("updatedAt").notNull(),
 });
@@ -82,6 +89,10 @@ export const orders = sqliteTable("Order", {
   paymentFee: real("paymentFee").notNull().default(0),
   paymentPayload: text("paymentPayload"),
   paymentReference: text("paymentReference"),
+  // Bank transfer slip uploaded by the customer after ordering.
+  receiptUrl: text("receiptUrl"),
+  receiptPublicId: text("receiptPublicId"),
+  receiptUploadedAt: text("receiptUploadedAt"),
   paidAt: isoTimestamp("paidAt"),
   createdAt: isoTimestamp("createdAt").notNull(),
   updatedAt: isoTimestamp("updatedAt").notNull(),
@@ -101,6 +112,8 @@ export const orderItems = sqliteTable("OrderItem", {
   unitPrice: real("unitPrice").notNull(),
   quantity: integer("quantity").notNull(),
   lineTotal: real("lineTotal").notNull(),
+  // The free gift chosen for this line, when the product offered a choice.
+  giftChoice: text("giftChoice"),
 });
 
 export const feedback = sqliteTable("Feedback", {

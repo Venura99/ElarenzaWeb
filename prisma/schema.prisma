@@ -45,6 +45,12 @@ model Product {
   isActive    Boolean   @default(true)
   // One included item per line. Only meaningful for bundle products.
   bundleIncludes String?
+  // Last day this can be bought, as YYYY-MM-DD. Null means always available.
+  availableUntil String?
+  // Discounted bundles are usually prepaid only.
+  codAllowed  Boolean   @default(true)
+  // One free-gift option per line; the customer picks exactly one.
+  giftOptions String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -83,7 +89,24 @@ model Order {
   district      String
   notes         String      @default("")
   status        OrderStatus @default(PENDING)
+  // Captured per order so changing the current charge never rewrites what
+  // past customers were quoted. totalAmount includes it.
+  deliveryFee   Float       @default(0)
   totalAmount   Float
+  // COD, CARD or BANK.
+  paymentMethod String      @default("COD")
+  // PENDING until confirmed; PAID / FAILED afterwards.
+  paymentStatus String      @default("PENDING")
+  // Gateway fee on card orders, captured per order.
+  paymentFee    Float       @default(0)
+  // The exact field values sent to Payzy, replayed to verify its callback.
+  paymentPayload    String?
+  paymentReference  String?
+  // Bank transfer slip uploaded by the customer after ordering.
+  receiptUrl        String?
+  receiptPublicId   String?
+  receiptUploadedAt String?
+  paidAt        DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -99,6 +122,13 @@ model OrderItem {
   unitPrice     Float
   quantity      Int
   lineTotal     Float
+  // The free gift chosen for this line, when the product offered a choice.
+  giftChoice    String?
+}
+
+model Setting {
+  key   String @id
+  value String
 }
 
 model Feedback {

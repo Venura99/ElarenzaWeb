@@ -9,24 +9,40 @@ export function buildWhatsAppOrderLink(params: {
   city: string;
   district: string;
   notes?: string;
-  items: { productName: string; variantLabel: string; quantity: number; lineTotal: number }[];
+  items: {
+    productName: string;
+    variantLabel: string;
+    quantity: number;
+    lineTotal: number;
+    giftChoice?: string | null;
+  }[];
   deliveryFee: number;
   paymentFee: number;
   totalAmount: number;
+  paymentMethod?: string;
 }) {
+  const methodLabel =
+    params.paymentMethod === "BANK"
+      ? "Bank transfer"
+      : params.paymentMethod === "CARD"
+        ? "Card (Payzy)"
+        : params.paymentMethod === "COD"
+          ? "Cash on delivery"
+          : null;
   const lines = [
     `Hi Elarenza! I just placed an order.`,
     ``,
     `*Order No:* ${params.orderNumber}`,
     ``,
     `*Order Details*`,
-    ...params.items.map(
-      (item) =>
-        `- ${item.productName} (${item.variantLabel}) x${item.quantity} = ${formatLKR(item.lineTotal)}`
-    ),
+    ...params.items.flatMap((item) => [
+      `- ${item.productName} (${item.variantLabel}) x${item.quantity} = ${formatLKR(item.lineTotal)}`,
+      ...(item.giftChoice ? [`  + free gift: ${item.giftChoice}`] : []),
+    ]),
     `Delivery: ${params.deliveryFee > 0 ? formatLKR(params.deliveryFee) : "Free"}`,
     ...(params.paymentFee > 0 ? [`Payzy fee: ${formatLKR(params.paymentFee)}`] : []),
     `*Total:* ${formatLKR(params.totalAmount)}`,
+    ...(methodLabel ? [`*Payment:* ${methodLabel}`] : []),
     ``,
     `*Delivery Details*`,
     `Name: ${params.customerName}`,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, count, desc, eq, like, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, like, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { formatLKR } from "@/lib/format";
 
@@ -65,6 +65,15 @@ export default async function AdminOrdersPage({
   if (payment === "PAID") filters.push(eq(schema.orders.paymentStatus, "PAID"));
   if (payment === "UNPAID") filters.push(eq(schema.orders.paymentStatus, "PENDING"));
   if (payment === "COD") filters.push(eq(schema.orders.paymentMethod, "COD"));
+  if (payment === "BANK") filters.push(eq(schema.orders.paymentMethod, "BANK"));
+  if (payment === "RECEIPT") {
+    filters.push(
+      and(
+        isNotNull(schema.orders.receiptUrl),
+        eq(schema.orders.paymentStatus, "PENDING")
+      ) as SQL
+    );
+  }
 
   const where = filters.length ? and(...filters) : undefined;
 
@@ -146,6 +155,8 @@ export default async function AdminOrdersPage({
         {[
           { value: "PAID", label: "Paid" },
           { value: "UNPAID", label: "Awaiting payment" },
+          { value: "RECEIPT", label: "Slip to check" },
+          { value: "BANK", label: "Bank transfer" },
           { value: "COD", label: "Cash on delivery" },
         ].map((tab) => {
           const active = payment === tab.value;
@@ -214,6 +225,16 @@ export default async function AdminOrdersPage({
                   >
                     {order.paymentMethod === "COD" ? "COD" : order.paymentStatus}
                   </span>
+                  {order.paymentMethod === "BANK" && (
+                    <span className="mt-1 block text-[11px] text-ink-soft">
+                      Bank transfer
+                    </span>
+                  )}
+                  {order.receiptUrl && order.paymentStatus !== "PAID" && (
+                    <span className="mt-1 block text-[11px] font-medium text-green-700">
+                      Slip uploaded
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <span

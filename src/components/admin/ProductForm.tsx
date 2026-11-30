@@ -31,6 +31,9 @@ export type ProductFormValues = {
   featured: boolean;
   isActive: boolean;
   bundleIncludes: string;
+  availableUntil: string;
+  codAllowed: boolean;
+  giftOptions: string;
   images: ExistingImage[];
   variants: Variant[];
 };
@@ -45,6 +48,13 @@ const CONTENTS_PLACEHOLDER = [
   "Lattafa Yara 5ml decant",
   "Armaf Club de Nuit 5ml decant",
   "Gift box and card",
+].join("\n");
+
+const GIFT_PLACEHOLDER = [
+  "Rayhaan Azul 5ml",
+  "Rayhaan Elixir 5ml",
+  "Rayhaan Nocturno Elixir 5ml",
+  "Rayhaan Obsidian 5ml",
 ].join("\n");
 
 export default function ProductForm({
@@ -210,6 +220,63 @@ export default function ProductForm({
             Visible on shop
           </label>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-gold-light/50 bg-white p-6">
+        <h2 className="font-serif text-xl text-ink">Offer Rules</h2>
+        <p className="mt-1 text-xs text-ink-soft">
+          Leave these alone for an ordinary product. They exist for limited
+          promotions like a Christmas bundle.
+        </p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Available until">
+            <input
+              type="date"
+              name="availableUntil"
+              defaultValue={initialValues.availableUntil}
+              className="input"
+            />
+            <span className="mt-1 block text-xs text-ink-soft">
+              The last day it can be bought, Sri Lankan time. After that the
+              page says the offer has ended and it stops being sold. Blank
+              means no end date.
+            </span>
+          </Field>
+
+          <Field label="Payment">
+            <label className="mt-2 flex items-start gap-2 text-sm text-ink-soft">
+              <input
+                type="checkbox"
+                name="codAllowed"
+                defaultChecked={initialValues.codAllowed}
+                className="mt-0.5 h-4 w-4 accent-[#1d4435]"
+              />
+              <span>
+                Allow cash on delivery
+                <span className="mt-0.5 block text-xs text-ink-soft">
+                  Untick for a prepaid-only offer. Checkout then hides cash on
+                  delivery and says why.
+                </span>
+              </span>
+            </label>
+          </Field>
+        </div>
+
+        <Field label="Free gift choices — one per line" className="mt-4">
+          <textarea
+            name="giftOptions"
+            defaultValue={initialValues.giftOptions}
+            rows={4}
+            placeholder={GIFT_PLACEHOLDER}
+            className="input"
+          />
+          <span className="mt-1 block text-xs text-ink-soft">
+            When filled in, the customer must pick exactly one before they can
+            add this to the cart, and the choice is recorded on the order.
+            Leave blank for no free gift.
+          </span>
+        </Field>
       </section>
 
       <section className="rounded-2xl border border-gold-light/50 bg-white p-6">

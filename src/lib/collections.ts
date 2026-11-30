@@ -1,5 +1,6 @@
 import type { ProductCardData } from "@/components/site/ProductCard";
 import { bundleLines } from "@/lib/format";
+import { isExpired } from "@/lib/offers";
 
 /**
  * Landing pages for the ways people actually search.
@@ -121,6 +122,7 @@ export function toProductCards(
     brand: string;
     gender: string;
     bundleIncludes?: string | null;
+    availableUntil?: string | null;
     images: { url: string }[];
     variants: { type?: string; price: number; compareAtPrice?: number | null }[];
   }[]
@@ -139,7 +141,9 @@ export function toProductCards(
       gender: product.gender as ProductCardData["gender"],
       imageUrl: product.images[0]?.url ?? null,
       minPrice: cheapest ? cheapest.price : null,
-      compareAtPrice: cheapest?.compareAtPrice ?? null,
+      compareAtPrice: isExpired(product.availableUntil)
+        ? null
+        : (cheapest?.compareAtPrice ?? null),
       isBundle: product.variants.some((v) => v.type === "BUNDLE"),
       includes: bundleLines(product.bundleIncludes),
     };

@@ -3,30 +3,55 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useCart } from "@/context/CartContext";
+import { useCart, lineIdOf } from "@/context/CartContext";
 import { formatLKR } from "@/lib/format";
 import { SRI_LANKA_DISTRICTS } from "@/lib/constants";
 import Spinner from "@/components/site/Spinner";
 import PayzyMark from "@/components/site/PayzyMark";
 import { placeOrderAction } from "./actions";
 
+type PaymentMethod = "COD" | "CARD" | "BANK";
+
 export default function CheckoutClient({
   deliveryFee,
   onlinePaymentAvailable,
   payzyFeePercent,
+  bankTransferAvailable,
 }: {
   deliveryFee: number;
   onlinePaymentAvailable: boolean;
   payzyFeePercent: number;
+  bankTransferAvailable: boolean;
 }) {
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "CARD">(
-    onlinePaymentAvailable ? "CARD" : "COD"
-  );
   const { items, subtotal, clearCart } = useCart();
+
+  // Some offers are prepaid only. Hiding cash on delivery without saying why
+  // reads as a broken checkout, so the reason is shown and the item named.
+  const codBlockedBy = items.filter((i) => i.codAllowed === false);
+  const codAvailable = codBlockedBy.length === 0;
+
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    onlinePaymentAvailable ? "CARD" : bankTransferAvailable ? "BANK" : "COD"
+  );
+
+  // If the only offered method disappears — the last prepaid-only item is
+  // removed, say — fall back to one that is actually on screen.
+  const methodOffered =
+    (paymentMethod === "CARD" && onlinePaymentAvailable) ||
+    (paymentMethod === "BANK" && bankTransferAvailable) ||
+    (paymentMethod === "COD" && codAvailable);
+  const activeMethod: PaymentMethod = methodOffered
+    ? paymentMethod
+    : onlinePaymentAvailable
+      ? "CARD"
+      : bankTransferAvailable
+        ? "BANK"
+        : "COD";
   const payableBeforeFee = subtotal + deliveryFee;
   // Mirrors the server calculation; the server's value is authoritative.
+  // Only cards carry a gateway fee — a bank transfer costs us nothing.
   const payzyFee =
-    paymentMethod === "CARD"
+    activeMethod === "CARD"
       ? Math.round((payableBeforeFee * payzyFeePercent) / 100)
       : 0;
   const grandTotal = payableBeforeFee + payzyFee;
@@ -51,9 +76,16 @@ export default function CheckoutClient({
 
   function handleSubmit(formData: FormData) {
     setError(null);
+    formData.set("paymentMethod", activeMethod);
     formData.set(
       "itemsJson",
-      JSON.stringify(items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })))
+      JSON.stringify(
+        items.map((i) => ({
+          variantId: i.variantId,
+          quantity: i.quantity,
+          giftChoice: i.giftChoice ?? null,
+        }))
+      )
     );
 
     startTransition(async () => {
@@ -149,17 +181,17 @@ export default function CheckoutClient({
             <textarea name="notes" rows={2} className="input" />
           </div>
 
-          {onlinePaymentAvailable && (
-            <div className="rounded-xl border border-gold-light/40 bg-white p-4">
-              <span className="mb-2 block text-sm font-medium text-ink-soft">
-                Payment Method *
-              </span>
-              <input type="hidden" name="paymentMethod" value={paymentMethod} />
+          <div className="rounded-xl border border-gold-light/40 bg-white p-4">
+            <span className="mb-2 block text-sm font-medium text-ink-soft">
+              Payment Method *
+            </span>
+            <input type="hidden" name="paymentMethod" value={activeMethod} />
 
+            {onlinePaymentAvailable && (
               <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-cream-soft">
                 <input
                   type="radio"
-                  checked={paymentMethod === "CARD"}
+                  checked={activeMethod === "CARD"}
                   onChange={() => setPaymentMethod("CARD")}
                   className="mt-1"
                 />
@@ -181,11 +213,36 @@ export default function CheckoutClient({
                   </span>
                 </span>
               </label>
+            )}
 
+            {bankTransferAvailable && (
               <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-cream-soft">
                 <input
                   type="radio"
-                  checked={paymentMethod === "COD"}
+                  checked={activeMethod === "BANK"}
+                  onChange={() => setPaymentMethod("BANK")}
+                  className="mt-1"
+                />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                    Bank Transfer
+                    <span className="rounded-full bg-cream-soft px-2 py-0.5 text-[11px] font-normal text-ink-soft">
+                      no fee
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-xs text-ink-soft">
+                    We&apos;ll show our account details next, and you can
+                    upload the receipt right there.
+                  </span>
+                </span>
+              </label>
+            )}
+
+            {codAvailable ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-cream-soft">
+                <input
+                  type="radio"
+                  checked={activeMethod === "COD"}
                   onChange={() => setPaymentMethod("COD")}
                   className="mt-1"
                 />
@@ -196,10 +253,18 @@ export default function CheckoutClient({
                   </span>
                 </span>
               </label>
-            </div>
-          )}
+            ) : (
+              <p className="mt-1 rounded-lg bg-cream-soft px-3 py-2.5 text-xs leading-relaxed text-ink-soft">
+                <span className="font-medium text-ink">
+                  Cash on delivery is not available for this order.
+                </span>{" "}
+                {codBlockedBy.map((i) => i.name).join(", ")}{" "}
+                {codBlockedBy.length === 1 ? "is" : "are"} prepaid only.
+              </p>
+            )}
+          </div>
 
-          {paymentMethod === "CARD" && (
+          {activeMethod === "CARD" && (
             <div>
               <label className="label">
                 Email Address *
@@ -224,9 +289,11 @@ export default function CheckoutClient({
             className="btn btn-primary w-full py-4 text-sm"
           >
             {isPending ? (
-              <Spinner label={paymentMethod === "CARD" ? "Redirecting..." : "Placing Order..."} />
-            ) : paymentMethod === "CARD" ? (
+              <Spinner label={activeMethod === "CARD" ? "Redirecting..." : "Placing Order..."} />
+            ) : activeMethod === "CARD" ? (
               `Pay ${formatLKR(grandTotal)}`
+            ) : activeMethod === "BANK" ? (
+              `Place Order · Transfer ${formatLKR(grandTotal)}`
             ) : (
               "Place Order"
             )}
@@ -252,11 +319,16 @@ export default function CheckoutClient({
           <h2 className="font-serif text-xl text-ink">Order Summary</h2>
           <div className="mt-4 space-y-3 text-sm">
             {items.map((item) => (
-              <div key={item.variantId} className="flex justify-between">
+              <div key={lineIdOf(item)} className="flex justify-between gap-3">
                 <span className="text-ink-soft">
                   {item.name} ({item.variantLabel}) × {item.quantity}
+                  {item.giftChoice && (
+                    <span className="mt-0.5 block text-xs text-evergreen">
+                      + free {item.giftChoice}
+                    </span>
+                  )}
                 </span>
-                <span className="font-medium text-ink">
+                <span className="shrink-0 font-medium text-ink">
                   {formatLKR(item.price * item.quantity)}
                 </span>
               </div>

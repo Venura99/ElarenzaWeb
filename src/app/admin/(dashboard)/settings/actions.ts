@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  setBankDetails,
   setDeliveryFee,
   setFestiveDecor,
   setFestiveMessage,
@@ -11,6 +12,41 @@ import {
 } from "@/lib/settings";
 
 export type SettingsState = { error: string | null; saved: boolean };
+
+export async function updateBankDetailsAction(
+  _prevState: SettingsState,
+  formData: FormData
+): Promise<SettingsState> {
+  const enabled = formData.get("bankTransferEnabled") === "on";
+  const accountName = String(formData.get("accountName") ?? "").trim();
+  const accountNumber = String(formData.get("accountNumber") ?? "").trim();
+  const bankName = String(formData.get("bankName") ?? "").trim();
+  const branch = String(formData.get("branch") ?? "").trim();
+
+  // Only checked when the method is being switched on: the details can be
+  // cleared out while it is off without the form fighting you.
+  if (enabled && (!accountName || !accountNumber || !bankName)) {
+    return {
+      error:
+        "Fill in the account name, account number and bank before switching bank transfer on.",
+      saved: false,
+    };
+  }
+
+  if (accountNumber && !/^[0-9 -]+$/.test(accountNumber)) {
+    return {
+      error: "The account number should contain only digits, spaces or dashes.",
+      saved: false,
+    };
+  }
+
+  await setBankDetails({ enabled, accountName, accountNumber, bankName, branch });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/checkout");
+
+  return { error: null, saved: true };
+}
 
 export async function updateDeliveryFeeAction(
   _prevState: SettingsState,

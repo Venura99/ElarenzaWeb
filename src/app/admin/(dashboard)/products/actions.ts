@@ -40,6 +40,18 @@ type VariantInput = {
   stock: number;
 };
 
+/**
+ * An offer date is stored exactly as the date input produces it, YYYY-MM-DD,
+ * so it can be compared against the current Sri Lankan date as a string.
+ * Anything else is treated as "no end date" rather than silently stored and
+ * never matching.
+ */
+function parseOfferDate(value: FormDataEntryValue | null): string | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+}
+
 function parseVariants(json: string): VariantInput[] {
   try {
     const parsed = JSON.parse(json);
@@ -88,6 +100,9 @@ export async function createProductAction(formData: FormData) {
   const featured = formData.get("featured") === "on";
   const isActive = formData.get("isActive") === "on";
   const bundleIncludes = String(formData.get("bundleIncludes") ?? "").trim();
+  const availableUntil = parseOfferDate(formData.get("availableUntil"));
+  const codAllowed = formData.get("codAllowed") === "on";
+  const giftOptions = String(formData.get("giftOptions") ?? "").trim();
   const variants = parseVariants(String(formData.get("variantsJson") ?? "[]"));
   const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File);
 
@@ -115,6 +130,9 @@ export async function createProductAction(formData: FormData) {
     featured,
     isActive,
     bundleIncludes: bundleIncludes || null,
+    availableUntil,
+    codAllowed,
+    giftOptions: giftOptions || null,
     createdAt: timestamp,
     updatedAt: timestamp,
   });
@@ -156,6 +174,9 @@ export async function updateProductAction(productId: string, formData: FormData)
   const featured = formData.get("featured") === "on";
   const isActive = formData.get("isActive") === "on";
   const bundleIncludes = String(formData.get("bundleIncludes") ?? "").trim();
+  const availableUntil = parseOfferDate(formData.get("availableUntil"));
+  const codAllowed = formData.get("codAllowed") === "on";
+  const giftOptions = String(formData.get("giftOptions") ?? "").trim();
   const variants = parseVariants(String(formData.get("variantsJson") ?? "[]"));
   const imageFiles = formData.getAll("images").filter((f): f is File => f instanceof File);
   const removedImageIds = String(formData.get("removedImageIds") ?? "")
@@ -202,6 +223,9 @@ export async function updateProductAction(productId: string, formData: FormData)
       featured,
       isActive,
       bundleIncludes: bundleIncludes || null,
+      availableUntil,
+      codAllowed,
+      giftOptions: giftOptions || null,
       updatedAt: now(),
     })
     .where(eq(schema.products.id, productId));

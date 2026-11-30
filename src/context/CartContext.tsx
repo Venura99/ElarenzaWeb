@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { cartLineId } from "@/lib/offers";
 
 export type CartItem = {
   productId: string;
@@ -18,13 +19,23 @@ export type CartItem = {
   variantLabel: string;
   price: number;
   quantity: number;
+  /** The free gift chosen with this line, when the product offered a choice. */
+  giftChoice?: string | null;
+  /**
+   * Whether this product may be paid for on delivery. Recorded when the line
+   * is added so the checkout knows which methods to offer without a round
+   * trip; the server re-checks it against the database before taking an
+   * order, so a stale value here can only hide a method, never allow one.
+   */
+  codAllowed?: boolean;
 };
 
 type CartContextValue = {
   items: CartItem[];
   addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
-  removeItem: (variantId: string) => void;
-  updateQuantity: (variantId: string, quantity: number) => void;
+  /** Lines are addressed by their line id, not their variant — see below. */
+  removeItem: (lineId: string) => void;
+  updateQuantity: (lineId: string, quantity: number) => void;
   clearCart: () => void;
   subtotal: number;
   count: number;
@@ -32,6 +43,18 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "elarenza_cart_v1";
+
+/**
+ * Two of the same bundle with different free gifts are different lines, so a
+ * line is identified by variant *and* gift rather than by variant alone.
+ *
+ * A cart saved before gifts existed has no choice recorded, so its lines key
+ * on the variant exactly as they did before and survive the upgrade. The
+ * storage key is therefore left at v1 on purpose.
+ */
+export function lineIdOf(item: Pick<CartItem, "variantId" | "giftChoice">): string {
+  return cartLineId(item.variantId, item.giftChoice);
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -54,27 +77,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = useCallback<CartContextValue["addItem"]>((item, quantity = 1) => {
     setItems((prev) => {
-      const existing = prev.find((i) => i.variantId === item.variantId);
+      const id = lineIdOf(item);
+      const existing = prev.find((i) => lineIdOf(i) === id);
       if (existing) {
         return prev.map((i) =>
-          i.variantId === item.variantId
-            ? { ...i, quantity: i.quantity + quantity }
-            : i
+          lineIdOf(i) === id ? { ...i, quantity: i.quantity + quantity } : i
         );
       }
       return [...prev, { ...item, quantity }];
     });
   }, []);
 
-  const removeItem = useCallback((variantId: string) => {
-    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  const removeItem = useCallback((lineId: string) => {
+    setItems((prev) => prev.filter((i) => lineIdOf(i) !== lineId));
   }, []);
 
-  const updateQuantity = useCallback((variantId: string, quantity: number) => {
+  const updateQuantity = useCallback((lineId: string, quantity: number) => {
     setItems((prev) =>
       quantity <= 0
-        ? prev.filter((i) => i.variantId !== variantId)
-        : prev.map((i) => (i.variantId === variantId ? { ...i, quantity } : i))
+        ? prev.filter((i) => lineIdOf(i) !== lineId)
+        : prev.map((i) => (lineIdOf(i) === lineId ? { ...i, quantity } : i))
     );
   }, []);
 

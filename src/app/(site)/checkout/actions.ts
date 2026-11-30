@@ -7,7 +7,10 @@ import {
   getDeliveryFee,
   getPayzyFeePercent,
   calculatePayzyFee,
+  getBankDetails,
+  bankTransferUsable,
 } from "@/lib/settings";
+import { giftOptionList, isExpired } from "@/lib/offers";
 import {
   buildPayzyFields,
   createPayzyCheckout,
@@ -20,7 +23,14 @@ import { asVariantType, variantLabel } from "@/lib/format";
 type CartItemInput = {
   variantId: string;
   quantity: number;
+  giftChoice?: string | null;
 };
+
+type PaymentMethod = "COD" | "CARD" | "BANK";
+
+function readPaymentMethod(value: string): PaymentMethod {
+  return value === "CARD" || value === "BANK" ? value : "COD";
+}
 
 export type PlaceOrderResult =
   | { success: true; orderNumber: string; redirectUrl?: string }
@@ -46,7 +56,7 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
   const notes = String(formData.get("notes") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const itemsRaw = String(formData.get("itemsJson") ?? "[]");
-  const paymentMethod = String(formData.get("paymentMethod") ?? "COD") === "CARD" ? "CARD" : "COD";
+  const paymentMethod = readPaymentMethod(String(formData.get("paymentMethod") ?? "COD"));
 
   if (!customerName || !phone || !address || !city || !district) {
     return { success: false, error: "Please fill in all required fields." };
@@ -54,11 +64,18 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
 
   if (paymentMethod === "CARD") {
     if (!payzyConfigured()) {
-      return { success: false, error: "Online payment is unavailable right now. Please choose cash on delivery." };
+      return { success: false, error: "Online payment is unavailable right now. Please choose another payment method." };
     }
     if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return { success: false, error: "Please enter a valid email address for the payment receipt." };
     }
+  }
+
+  if (paymentMethod === "BANK" && !bankTransferUsable(await getBankDetails())) {
+    return {
+      success: false,
+      error: "Bank transfer is unavailable right now. Please choose another payment method.",
+    };
   }
 
   let cartItems: CartItemInput[];
@@ -86,6 +103,37 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
     if (!variant || !variant.product.isActive) {
       return { success: false, error: "One of the items in your cart is no longer available." };
     }
+
+    // An offer that has ended must be refused here, not merely hidden in the
+    // page: a cart saved yesterday still holds a valid variant id.
+    if (isExpired(variant.product.availableUntil)) {
+      return {
+        success: false,
+        error: `The offer on ${variant.product.name} has ended. Please remove it from your cart.`,
+      };
+    }
+
+    if (paymentMethod === "COD" && !variant.product.codAllowed) {
+      return {
+        success: false,
+        error: `${variant.product.name} cannot be paid for on delivery. Please choose card or bank transfer.`,
+      };
+    }
+
+    // The gift must be one we actually offer, not whatever was posted.
+    const offered = giftOptionList(variant.product.giftOptions);
+    let giftChoice: string | null = null;
+    if (offered.length > 0) {
+      const requested = typeof cartItem.giftChoice === "string" ? cartItem.giftChoice : "";
+      giftChoice = offered.find((option) => option === requested) ?? null;
+      if (!giftChoice) {
+        return {
+          success: false,
+          error: `Please choose your free gift for ${variant.product.name}.`,
+        };
+      }
+    }
+
     const quantity = Math.max(1, Math.floor(Number(cartItem.quantity) || 1));
     if (variant.stock < quantity) {
       return {
@@ -102,6 +150,7 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
       quantity,
       lineTotal,
       variantId: variant.id,
+      giftChoice,
     });
   }
 
@@ -153,6 +202,7 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
         unitPrice: item.unitPrice,
         quantity: item.quantity,
         lineTotal: item.lineTotal,
+        giftChoice: item.giftChoice,
       }))
     ),
     ...orderItems.map((item) =>
