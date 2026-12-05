@@ -101,7 +101,10 @@ export default async function ProductDetailPage({
     ? priceVariant(headlineVariant, product)
     : null;
   const headlineSaving =
-    headlinePriced && !offerEnded && percentOff === 0
+    headlinePriced &&
+    !offerEnded &&
+    percentOff === 0 &&
+    product.variants.length === 1
       ? savingOf(headlinePriced.price, headlinePriced.compareAt)
       : null;
 

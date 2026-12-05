@@ -135,14 +135,19 @@ export default function ProductForm({
       setError("Add at least one variant (decant or full bottle).");
       return;
     }
+    const missingSize = variants.find((v) => v.type !== "BUNDLE" && v.sizeMl <= 0);
+    if (missingSize) {
+      setError(
+        "Every decant and full bottle needs a size in ml. Only a gift set may leave it blank."
+      );
+      return;
+    }
     formData.set(
       "variantsJson",
       JSON.stringify(
         variants.map((v) => ({
           type: v.type,
-          // A set is not measured in millilitres, so the field is not asked
-          // for and is stored as zero.
-          sizeMl: v.type === "BUNDLE" ? 0 : v.sizeMl,
+          sizeMl: v.sizeMl,
           price: v.price,
           compareAtPrice: v.compareAtPrice,
           discountApplies: v.discountApplies,
@@ -405,6 +410,12 @@ export default function ProductForm({
           Leave it blank for no comparison; the saving is only shown when it is
           higher than the price.
         </p>
+        <p className="mt-1 text-xs text-ink-soft">
+          For a gift set the size is the size of each bottle inside it, so a
+          set sold at 5ml each and 10ml each is two variants — they show up as
+          &ldquo;5ml each&rdquo; and &ldquo;10ml each&rdquo; for the customer
+          to choose between.
+        </p>
 
         <div className="mt-4 space-y-3">
           {variants.map((v) => (
@@ -427,15 +438,21 @@ export default function ProductForm({
                   <option value="BUNDLE">Gift Set / Bundle</option>
                 </select>
               </Field>
-              <Field label="Size (ml)">
+              <Field label={v.type === "BUNDLE" ? "Size each (ml)" : "Size (ml)"}>
                 <input
                   type="number"
-                  min={1}
-                  value={v.type === "BUNDLE" ? "" : v.sizeMl}
-                  disabled={v.type === "BUNDLE"}
-                  placeholder={v.type === "BUNDLE" ? "n/a" : undefined}
-                  onChange={(e) => updateVariant(v.id, { sizeMl: Number(e.target.value) })}
-                  className="input disabled:bg-gray-50 disabled:text-ink-muted"
+                  min={0}
+                  value={v.sizeMl > 0 ? v.sizeMl : ""}
+                  // A set is sold at 5ml each or 10ml each, so it gets a size
+                  // like anything else. Optional, because a set of mixed
+                  // sizes has no single one.
+                  placeholder={v.type === "BUNDLE" ? "optional" : undefined}
+                  onChange={(e) =>
+                    updateVariant(v.id, {
+                      sizeMl: e.target.value === "" ? 0 : Number(e.target.value),
+                    })
+                  }
+                  className="input"
                 />
               </Field>
               <Field label="Price (LKR)">

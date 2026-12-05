@@ -16,9 +16,11 @@ export function asVariantType(value: string): VariantType {
 }
 
 export function variantLabel(type: VariantType, sizeMl: number) {
-  // A bundle's size is the total across its contents, which is not what the
-  // customer is choosing between, so it is left out of the label.
-  if (type === "BUNDLE") return "Gift Set";
+  // A set of four scents is sold at 5ml each or 10ml each, so the size is
+  // per bottle inside the set rather than a total. "5ml each" says that in
+  // two words and matches how the offer is advertised. A set whose contents
+  // are mixed sizes leaves it blank and is just a gift set.
+  if (type === "BUNDLE") return sizeMl > 0 ? `${sizeMl}ml each` : "Gift Set";
   return type === "DECANT" ? `${sizeMl}ml Decant` : `${sizeMl}ml Full Bottle`;
 }
 
