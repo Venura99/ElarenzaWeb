@@ -1,11 +1,5 @@
 import { CartProvider } from "@/context/CartContext";
-import {
-  getFestiveDecor,
-  getFestiveMessage,
-  getFestiveMode,
-  getFestiveSleigh,
-  getFestiveSnow,
-} from "@/lib/settings";
+import { getFestiveSettings } from "@/lib/settings";
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import WhatsAppFab from "@/components/site/WhatsAppFab";
@@ -22,18 +16,10 @@ export default async function SiteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const festive = await getFestiveMode();
-
-  // The rest is only read when the master switch is on, so the ordinary site
-  // costs no extra queries.
-  const [message, snow, decorations, sleigh] = festive
-    ? await Promise.all([
-        getFestiveMessage(),
-        getFestiveSnow(),
-        getFestiveDecor(),
-        getFestiveSleigh(),
-      ])
-    : ["", false, false, false];
+  // One query for all five flags. This layout wraps every page on the site,
+  // so what it costs, every page costs.
+  const { mode: festive, message, snow, decorations, sleigh } =
+    await getFestiveSettings();
 
   return (
     <CartProvider>

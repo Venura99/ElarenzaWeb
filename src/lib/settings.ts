@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export const DELIVERY_FEE_KEY = "delivery_fee";
@@ -129,6 +129,56 @@ export async function getFestiveSleigh(): Promise<boolean> {
 
 export async function setFestiveSleigh(enabled: boolean) {
   await writeValue(FESTIVE_SLEIGH_KEY, enabled ? "on" : "off");
+}
+
+/**
+ * Every festive flag in one round trip.
+ *
+ * The site layout wraps every page, so reading these one at a time cost five
+ * separate queries to Turso on every single page view — five fetches, five
+ * round trips and five lots of serialising, before the page had rendered
+ * anything. On Workers that is charged against the request's budget and was
+ * enough to tip heavier pages over it.
+ *
+ * One query returns all five. The individual getters are kept because the
+ * admin panel still reads them one at a time, where it costs nothing.
+ */
+export type FestiveSettings = {
+  mode: boolean;
+  message: string;
+  snow: boolean;
+  decorations: boolean;
+  sleigh: boolean;
+};
+
+export async function getFestiveSettings(): Promise<FestiveSettings> {
+  const rows = await db.query.settings.findMany({
+    where: inArray(schema.settings.key, [
+      FESTIVE_MODE_KEY,
+      FESTIVE_MESSAGE_KEY,
+      FESTIVE_SNOW_KEY,
+      FESTIVE_DECOR_KEY,
+      FESTIVE_SLEIGH_KEY,
+    ]),
+  });
+
+  const value = (key: string) => rows.find((row) => row.key === key)?.value;
+  // Absent means the default, matching the single-key getters exactly:
+  // snow and decorations default on, the sleigh off.
+  const flag = (key: string, fallback: boolean) => {
+    const raw = value(key);
+    return raw === undefined ? fallback : raw === "on";
+  };
+
+  const message = value(FESTIVE_MESSAGE_KEY)?.trim();
+
+  return {
+    mode: value(FESTIVE_MODE_KEY) === "on",
+    message: message ? message : DEFAULT_FESTIVE_MESSAGE,
+    snow: flag(FESTIVE_SNOW_KEY, true),
+    decorations: flag(FESTIVE_DECOR_KEY, true),
+    sleigh: flag(FESTIVE_SLEIGH_KEY, false),
+  };
 }
 
 /**
