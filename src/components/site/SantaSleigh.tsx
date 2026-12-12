@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Santa and his reindeer crossing the page.
@@ -26,6 +27,7 @@ import { useEffect, useRef } from "react";
  */
 export default function SantaSleigh() {
   const sleighRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
 
   useEffect(() => {
     const sleigh = sleighRef.current;
@@ -47,6 +49,11 @@ export default function SantaSleigh() {
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+
+  // The home page is where a flourish belongs. Flying him across a grid of
+  // products, or over someone filling in their delivery address, turns a
+  // nice touch into something in the way.
+  if (pathname !== "/") return null;
 
   return (
     <div

@@ -132,6 +132,7 @@ export function toProductCards(
       price: number;
       compareAtPrice?: number | null;
       discountApplies?: boolean;
+      sizeMl?: number;
     }[];
   }[]
 ): ProductCardData[] {
@@ -160,6 +161,14 @@ export function toProductCards(
       bestPercentOff: ended ? 0 : priced.bestPercentOff,
       isBundle: product.variants.some((v) => v.type === "BUNDLE"),
       includes: bundleLines(product.bundleIncludes),
+      // Smallest first, the order someone browsing decants reads in.
+      sizes: Array.from(
+        new Set(
+          product.variants
+            .filter((v) => (v.sizeMl ?? 0) > 0)
+            .map((v) => v.sizeMl as number)
+        )
+      ).sort((a, b) => a - b),
     };
   });
 }

@@ -8,6 +8,43 @@ import { useCart } from "@/context/CartContext";
 import { COLLECTIONS } from "@/lib/collections";
 import { StringLights } from "@/components/site/FestiveDecor";
 
+function SearchField({
+  id,
+  autoFocus = false,
+  className = "",
+}: {
+  id: string;
+  autoFocus?: boolean;
+  className?: string;
+}) {
+  return (
+    <form action="/shop" role="search" className={`relative ${className}`}>
+      <label htmlFor={id} className="sr-only">
+        Search perfumes
+      </label>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+      </svg>
+      <input
+        id={id}
+        type="search"
+        name="q"
+        autoFocus={autoFocus}
+        placeholder="Search a fragrance or brand"
+        className="h-10 w-full rounded-full border border-line-strong bg-paper pl-9 pr-4 text-sm text-ink placeholder:text-ink-muted transition focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20"
+      />
+    </form>
+  );
+}
+
 const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
   { href: "/brands", label: "Brands" },
@@ -138,6 +175,30 @@ export default function Header({
         </div>
       </div>
 
+      <div className="hidden border-t border-line/70 md:block">
+        <div className="mx-auto flex max-w-6xl items-center gap-6 px-6">
+          <nav aria-label="Collections" className="flex items-center gap-6 py-2.5">
+            {COLLECTIONS.map((collection) => (
+              <Link
+                key={collection.slug}
+                href={`/collections/${collection.slug}`}
+                aria-current={
+                  pathname === `/collections/${collection.slug}` ? "page" : undefined
+                }
+                className={`text-[0.8125rem] transition-colors ${
+                  pathname === `/collections/${collection.slug}`
+                    ? "text-gold-dark"
+                    : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {collection.name}
+              </Link>
+            ))}
+          </nav>
+          <SearchField id="site-search" className="ml-auto w-64 py-2" />
+        </div>
+      </div>
+
       {festive && decorations && (
         <div className="absolute inset-x-0 bottom-0 translate-y-1/2">
           <StringLights />
@@ -151,6 +212,8 @@ export default function Header({
           className="border-t border-line bg-cream md:hidden"
         >
           <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto px-4 pb-8 pt-4">
+            <SearchField id="mobile-search" className="mb-4" />
+
             <ul className="space-y-1">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>

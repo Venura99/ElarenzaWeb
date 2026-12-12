@@ -51,34 +51,37 @@ export default async function ShopPage({
 
   const cards = toProductCards(products);
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <h1 className="font-serif text-4xl text-ink">Shop All Perfumes</h1>
-      <p className="mt-2 text-ink-soft">Decants and full bottles, curated for every scent lover.</p>
+  const clearHref = gender ? `/shop?gender=${gender}` : "/shop";
 
-      {/* Links to the collection pages. The gender tabs below filter this page
-          via query strings, which are canonicalised away; these are the real,
-          indexable pages. */}
-      <div className="mt-6 flex flex-wrap gap-2">
-        {COLLECTIONS.map((collection) => (
-          <Link
-            key={collection.slug}
-            href={`/collections/${collection.slug}`}
-            className="rounded-full border border-gold-light/60 bg-white px-4 py-1.5 text-sm text-ink-soft transition hover:border-gold hover:text-gold-dark"
-          >
-            {collection.name}
-          </Link>
-        ))}
-        <Link
-          href="/brands"
-          className="rounded-full border border-gold-light/60 bg-white px-4 py-1.5 text-sm text-ink-soft transition hover:border-gold hover:text-gold-dark"
-        >
-          Brands
-        </Link>
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <h1 className="font-serif text-3xl text-ink sm:text-4xl">
+            {q ? "Search Results" : "Shop All Perfumes"}
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-soft sm:text-base">
+            {q
+              ? `${cards.length} ${cards.length === 1 ? "match" : "matches"} for "${q}"`
+              : "Decants and full bottles, curated for every scent lover."}
+          </p>
+        </div>
+        {!q && cards.length > 0 && (
+          <p className="text-sm text-ink-muted">
+            {cards.length} {cards.length === 1 ? "fragrance" : "fragrances"}
+          </p>
+        )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2">
+      {/* One filter row, not three. The collections moved into the site
+          header, where they are reachable from every page; a search term
+          shows as a chip you can clear rather than a box to re-find. */}
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-y border-line py-3">
+        <div
+          role="group"
+          aria-label="Filter by who it is for"
+          className="flex rounded-full border border-line-strong p-0.5"
+        >
           {GENDER_TABS.map((tab) => {
             const params = new URLSearchParams();
             if (tab.value) params.set("gender", tab.value);
@@ -89,10 +92,11 @@ export default async function ShopPage({
               <Link
                 key={tab.value || "all"}
                 href={href}
-                className={`rounded-full border px-4 py-1.5 text-sm transition ${
+                aria-current={active ? "page" : undefined}
+                className={`rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition sm:px-4 ${
                   active
-                    ? "border-gold bg-gold text-white"
-                    : "border-gold-light/60 text-ink-soft hover:border-gold"
+                    ? "bg-ink text-cream"
+                    : "text-ink-soft hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -101,35 +105,73 @@ export default async function ShopPage({
           })}
         </div>
 
-        <form action="/shop" className="flex gap-2">
-          {gender && <input type="hidden" name="gender" value={gender} />}
-          <input
-            type="text"
-            name="q"
-            defaultValue={q}
-            placeholder="Search perfumes..."
-            className="rounded-full border border-gold-light/60 px-4 py-1.5 text-sm outline-none focus:border-gold"
-          />
-          <button
-            type="submit"
-            className="rounded-full bg-ink px-4 py-1.5 text-sm text-cream hover:bg-gold-dark"
+        {q && (
+          <Link
+            href={clearHref}
+            className="inline-flex items-center gap-1.5 rounded-full bg-cream-soft px-3 py-1.5 text-[0.8125rem] text-ink-soft transition hover:text-ink"
           >
-            Search
-          </button>
-        </form>
+            <span className="max-w-[12rem] truncate">&ldquo;{q}&rdquo;</span>
+            <span aria-hidden="true" className="text-ink-muted">
+              ×
+            </span>
+            <span className="sr-only">Clear search</span>
+          </Link>
+        )}
+
+        <Link
+          href="/brands"
+          className="ml-auto text-[0.8125rem] font-medium text-gold-dark underline-offset-4 hover:underline"
+        >
+          Browse by brand →
+        </Link>
       </div>
 
       {cards.length === 0 ? (
-        <p className="mt-16 rounded-2xl border border-dashed border-gold-light/60 p-10 text-center text-ink-soft">
-          No products found. Please check back soon.
-        </p>
+        <div className="mt-16 rounded-2xl border border-dashed border-line-strong p-12 text-center">
+          <p className="font-serif text-xl text-ink">
+            {q ? `Nothing matched "${q}"` : "Nothing here just yet"}
+          </p>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-soft">
+            {q
+              ? "Try a brand name, or a shorter word from the fragrance's name."
+              : "Please check back soon."}
+          </p>
+          {q && (
+            <Link href="/shop" className="btn btn-outline mt-6">
+              See everything
+            </Link>
+          )}
+        </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
           {cards.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>
       )}
+
+      {/* Kept as real links for search engines and for anyone who scrolls to
+          the end of the grid still looking. */}
+      <nav aria-label="Collections" className="mt-14 border-t border-line pt-8">
+        <p className="eyebrow">Browse by collection</p>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
+          {COLLECTIONS.map((collection) => (
+            <Link
+              key={collection.slug}
+              href={`/collections/${collection.slug}`}
+              className="text-sm text-ink-soft underline-offset-4 transition hover:text-gold-dark hover:underline"
+            >
+              {collection.name}
+            </Link>
+          ))}
+          <Link
+            href="/brands"
+            className="text-sm text-ink-soft underline-offset-4 transition hover:text-gold-dark hover:underline"
+          >
+            All brands
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

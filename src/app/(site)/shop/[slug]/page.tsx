@@ -253,10 +253,8 @@ export default async function ProductDetailPage({
             </p>
           )}
 
-          <p className="mt-5 leading-relaxed text-ink-soft">{product.description}</p>
-
           {includes.length > 0 && (
-            <div className="mt-6 rounded-xl border border-gold-light/40 bg-cream-soft p-5">
+            <div className="mt-5 rounded-xl border border-gold-light/40 bg-cream-soft p-5">
               <p className="label">What&apos;s inside</p>
               <ul className="mt-3 space-y-2 text-sm text-ink-soft">
                 {includes.map((line) => (
@@ -270,6 +268,28 @@ export default async function ProductDetailPage({
               </ul>
             </div>
           )}
+
+          <div className="mt-6">
+            <AddToCartPanel
+              productId={product.id}
+              slug={product.slug}
+              name={product.name}
+              imageUrl={mainImage}
+              showSavingBadge={!headlineSaving}
+              giftOptions={giftOptionList(product.giftOptions)}
+              availableUntil={product.availableUntil}
+              codAllowed={product.codAllowed}
+              discountPercent={product.discountPercent}
+              discountUntil={product.discountUntil}
+              variants={product.variants.map((v) => ({
+                ...v,
+                type: asVariantType(v.type),
+              }))}
+            />
+          </div>
+
+          <div className="mt-8 border-t border-line pt-6">
+            <p className="leading-relaxed text-ink-soft">{product.description}</p>
 
           {(product.topNotes || product.middleNotes || product.baseNotes) && (
             <div className="mt-6 grid grid-cols-3 gap-4 rounded-xl border border-gold-light/40 bg-cream-soft p-4 text-sm">
@@ -293,25 +313,8 @@ export default async function ProductDetailPage({
               )}
             </div>
           )}
-
-          <div className="mt-8">
-            <AddToCartPanel
-              productId={product.id}
-              slug={product.slug}
-              name={product.name}
-              imageUrl={mainImage}
-              showSavingBadge={!headlineSaving}
-              giftOptions={giftOptionList(product.giftOptions)}
-              availableUntil={product.availableUntil}
-              codAllowed={product.codAllowed}
-              discountPercent={product.discountPercent}
-              discountUntil={product.discountUntil}
-              variants={product.variants.map((v) => ({
-                ...v,
-                type: asVariantType(v.type),
-              }))}
-            />
           </div>
+
         </div>
       </div>
 

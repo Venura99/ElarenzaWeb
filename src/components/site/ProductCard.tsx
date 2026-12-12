@@ -19,6 +19,8 @@ export type ProductCardData = {
   isBundle: boolean;
   /** One line per item inside a bundle. Empty for ordinary products. */
   includes: string[];
+  /** The millilitre sizes offered, smallest first. */
+  sizes: number[];
 };
 
 const GENDER_LABEL: Record<ProductCardData["gender"], string> = {
@@ -89,10 +91,10 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
       {/* mt-auto on the price keeps it on one baseline across the row even
           when a product name wraps to two lines. */}
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-[0.6875rem] uppercase tracking-[0.16em] text-ink-muted">
+        <p className="truncate text-[0.6875rem] uppercase tracking-[0.16em] text-ink-muted">
           {product.brand}
         </p>
-        <h3 className="mt-1.5 font-serif text-[1.0625rem] leading-snug text-ink">
+        <h3 className="mt-1.5 line-clamp-2 font-serif text-[1.0625rem] leading-snug text-ink">
           {product.name}
         </h3>
 
@@ -101,6 +103,12 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
         {product.isBundle && product.includes.length > 0 && (
           <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-soft">
             {product.includes.join(" · ")}
+          </p>
+        )}
+
+        {!product.isBundle && product.sizes.length > 0 && (
+          <p className="mt-2 text-[0.6875rem] tracking-wide text-ink-muted">
+            {product.sizes.map((ml) => `${ml}ml`).join(" · ")}
           </p>
         )}
 
