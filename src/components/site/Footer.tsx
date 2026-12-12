@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BUSINESS } from "@/lib/constants";
+import { BUSINESS, SOCIAL_LINKS } from "@/lib/constants";
 import { COLLECTIONS } from "@/lib/collections";
 
 export default function Footer() {
@@ -101,6 +101,29 @@ export default function Footer() {
                 Chat on WhatsApp
               </a>
             </li>
+          </ul>
+
+          <ul className="mt-5 flex items-center gap-2">
+            {SOCIAL_LINKS.map((social) => (
+              <li key={social.name}>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${BUSINESS.name} on ${social.name}`}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-cream/70 transition hover:border-gold-light/60 hover:text-gold-light"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="h-[1.125rem] w-[1.125rem]"
+                  >
+                    <path d={social.path} />
+                  </svg>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

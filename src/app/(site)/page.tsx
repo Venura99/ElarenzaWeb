@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BUSINESS } from "@/lib/constants";
+import { BUSINESS, SOCIAL_LINKS } from "@/lib/constants";
 import { FEATURED_TESTIMONIALS } from "@/lib/testimonials";
 import { getFestiveMode } from "@/lib/settings";
 import { getBundles } from "@/lib/catalog";
@@ -69,6 +69,9 @@ export default async function HomePage() {
           addressCountry: "LK",
         },
         areaServed: { "@type": "Country", name: "Sri Lanka" },
+        // Tells Google these accounts are the same business, which is what
+        // lets the brand panel show them next to a search for "Elarenza".
+        sameAs: SOCIAL_LINKS.map((social) => social.href),
       },
       {
         "@type": "WebSite",
@@ -260,6 +263,45 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Deliberately an invitation, not an embedded feed. A real feed costs
+          a third-party script on every page load, and this site is already
+          close to its render budget; a fake one would be worse than either. */}
+      <section className="border-t border-line bg-cream-soft">
+        <div className="section mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <p className="eyebrow">Follow Elarenza</p>
+          <h2 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
+            See What&apos;s Landing Next
+          </h2>
+          <p className="mx-auto mt-4 max-w-lg leading-relaxed text-ink-soft">
+            New arrivals, restocks and the odd look behind the decanting bench
+            — posted to Instagram and TikTok before they reach the shop.
+          </p>
+
+          <ul className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {SOCIAL_LINKS.map((social) => (
+              <li key={social.name}>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 rounded-full border border-line-strong bg-paper px-5 py-3 text-sm font-medium text-ink transition hover:border-ink hover:shadow-[var(--shadow-lift)]"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="h-[1.125rem] w-[1.125rem] text-gold-dark"
+                  >
+                    <path d={social.path} />
+                  </svg>
+                  {social.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }
