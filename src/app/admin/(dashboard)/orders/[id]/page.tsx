@@ -6,6 +6,12 @@ import { markOrderPaidAction, updateOrderStatusAction } from "../actions";
 import { toWhatsAppNumber } from "@/lib/phone";
 import SubmitButton from "@/components/admin/SubmitButton";
 
+// The shop reads dates in its own time, not the server's.
+const STOCK_DATE = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: "Asia/Colombo",
+});
+
 const STATUS_OPTIONS = [
   "PENDING",
   "CONFIRMED",
@@ -259,6 +265,13 @@ export default async function AdminOrderDetailPage({
                 Update
               </SubmitButton>
             </form>
+            {order.status === "CANCELLED" && (
+              <p className="mt-3 text-xs text-ink-soft">
+                {order.stockRestoredAt
+                  ? `Stock from this order went back into inventory on ${STOCK_DATE.format(order.stockRestoredAt)}. Re-opening the order takes it out again.`
+                  : "This order was cancelled before stock was returned automatically, so its units are still counted as sold. Adjust those products by hand if you need the numbers to match."}
+              </p>
+            )}
           </div>
 
           <a

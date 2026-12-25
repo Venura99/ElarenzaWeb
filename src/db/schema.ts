@@ -101,6 +101,10 @@ export const orders = sqliteTable("Order", {
   receiptPublicId: text("receiptPublicId"),
   receiptUploadedAt: text("receiptUploadedAt"),
   paidAt: isoTimestamp("paidAt"),
+  // Set when a cancellation put this order’s stock back, so a second
+  // cancellation cannot return it twice and un-cancelling knows to take it
+  // again. NULL on orders cancelled before stock was ever returned.
+  stockRestoredAt: isoTimestamp("stockRestoredAt"),
   createdAt: isoTimestamp("createdAt").notNull(),
   updatedAt: isoTimestamp("updatedAt").notNull(),
 });
@@ -121,6 +125,8 @@ export const orderItems = sqliteTable("OrderItem", {
   lineTotal: real("lineTotal").notNull(),
   // The free gift chosen for this line, when the product offered a choice.
   giftChoice: text("giftChoice"),
+  // The variant sold. NULL on lines from before it was recorded.
+  variantId: text("variantId"),
 });
 
 export const feedback = sqliteTable("Feedback", {

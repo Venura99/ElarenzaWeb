@@ -209,6 +209,7 @@ export async function placeOrderAction(formData: FormData): Promise<PlaceOrderRe
         quantity: item.quantity,
         lineTotal: item.lineTotal,
         giftChoice: item.giftChoice,
+        variantId: item.variantId,
       }))
     ),
     ...orderItems.map((item) =>

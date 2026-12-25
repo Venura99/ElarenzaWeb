@@ -113,6 +113,8 @@ model Order {
   receiptPublicId   String?
   receiptUploadedAt String?
   paidAt        DateTime?
+  // Set when a cancellation put this order’s stock back.
+  stockRestoredAt DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -130,6 +132,8 @@ model OrderItem {
   lineTotal     Float
   // The free gift chosen for this line, when the product offered a choice.
   giftChoice    String?
+  // The variant sold. NULL on lines from before it was recorded.
+  variantId     String?
 }
 
 model Setting {

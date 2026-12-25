@@ -163,10 +163,17 @@ export default async function AdminDashboardPage() {
                     </Link>
                     <span
                       className={`shrink-0 font-medium ${
-                        item.stock === 0 ? "text-red-700" : "text-gold-dark"
+                        item.stock <= 0 ? "text-red-700" : "text-gold-dark"
                       }`}
                     >
-                      {item.stock === 0 ? "Sold out" : `${item.stock} left`}
+                      {/* Stock can fall below zero when a cancelled order is
+                          re-opened after its units were sold to someone else.
+                          How far oversold is more use than "Sold out". */}
+                      {item.stock < 0
+                        ? `${-item.stock} oversold`
+                        : item.stock === 0
+                          ? "Sold out"
+                          : `${item.stock} left`}
                     </span>
                   </li>
                 ))}

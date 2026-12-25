@@ -33,6 +33,13 @@ const COLUMNS = [
 
   // Which free gift the customer chose for a bundle line.
   { table: "OrderItem", column: "giftChoice", type: "TEXT" },
+  // Which variant the line was, so ELARENZA Manager matches it exactly
+  // instead of by product name and size label. Must be added before the
+  // checkout code that writes it is deployed.
+  { table: "OrderItem", column: "variantId", type: "TEXT" },
+  // Marks that a cancellation already put the order's stock back, so it
+  // cannot be returned twice.
+  { table: "Order", column: "stockRestoredAt", type: "TEXT" },
 
   // Per-product Christmas / seasonal discount.
   { table: "Product", column: "discountPercent", type: "INTEGER NOT NULL DEFAULT 0" },
