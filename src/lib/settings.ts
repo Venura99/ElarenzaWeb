@@ -237,7 +237,4 @@ export async function setBankDetails(details: BankDetails) {
   await writeValue(BANK_BRANCH_KEY, details.branch.trim().slice(0, 80));
 }
 
-/** Rounded to whole rupees because that is the unit Payzy is charged in. */
-export function calculatePayzyFee(amount: number, percent: number): number {
-  return Math.round((amount * percent) / 100);
-}
+export { calculatePayzyFee } from "@/lib/payzy-fee";

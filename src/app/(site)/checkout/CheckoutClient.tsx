@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart, lineIdOf } from "@/context/CartContext";
 import { formatLKR } from "@/lib/format";
+import { calculatePayzyFee } from "@/lib/payzy-fee";
 import { SRI_LANKA_DISTRICTS } from "@/lib/constants";
 import Spinner from "@/components/site/Spinner";
 import PayzyMark from "@/components/site/PayzyMark";
@@ -52,7 +53,7 @@ export default function CheckoutClient({
   // Only cards carry a gateway fee — a bank transfer costs us nothing.
   const payzyFee =
     activeMethod === "CARD"
-      ? Math.round((payableBeforeFee * payzyFeePercent) / 100)
+      ? calculatePayzyFee(payableBeforeFee, payzyFeePercent)
       : 0;
   const grandTotal = payableBeforeFee + payzyFee;
   const router = useRouter();

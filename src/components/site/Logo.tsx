@@ -28,7 +28,9 @@ export default function Logo({
             alt={BUSINESS.name}
             width={dims}
             height={dims}
-            className="rounded-full object-contain"
+            // No rounding: the badge is transparent, so there is no square
+            // to hide, and the crown reaches the very top of the frame.
+            className="object-contain"
             onError={() => setImageFailed(true)}
             priority
           />

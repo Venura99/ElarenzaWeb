@@ -1,13 +1,13 @@
 /**
- * Builds the browser tab icon and the iOS home-screen icon from the full logo.
+ * Builds the browser tab icon and the iOS home-screen icon from the badge.
  *
- * The full logo is a circular badge with the ELARENZA wordmark under the
- * monogram. At the ~16px a browser tab actually renders, that wordmark turns
- * into an unreadable smudge, so this crops to the gold "E" monogram alone,
- * sets it inside the brand's gold ring, and feathers the crop edge so it
- * blends into the cream field rather than showing a square seam.
+ * The source, public/images/logo.png, is already the crowned-E monogram on
+ * its own with a transparent field — scripts/build-logo.js crops it out of
+ * the full lockup, whose wordmark would be an unreadable smudge at the ~16px
+ * a browser tab actually renders. So there is no cropping to do here: this
+ * only sets the monogram on the brand's cream disc inside a gold ring.
  *
- * Re-run with `node scripts/generate-icons.js` if the logo is ever replaced.
+ * Re-run with `node scripts/generate-icons.js` whenever the badge changes.
  */
 const fs = require("fs");
 const path = require("path");
@@ -17,32 +17,46 @@ const ROOT = path.join(__dirname, "..");
 const SOURCE = path.join(ROOT, "public", "images", "logo.png");
 const APP_DIR = path.join(ROOT, "src", "app");
 
-// The monogram's bounding box inside the 1536x1024 logo, chosen to clear the
-// badge's outer ring at the top and the wordmark at the bottom.
-const CROP = { left: 500, top: 55, width: 525, height: 525 };
-
 const SIZE = 512; // master size; everything else is downscaled from this
-const INNER = 430; // monogram size within the master, leaving a cream margin
 const CREAM = "#f8f4ed";
+const GOLD = "#c6a15b";
 
-const ring = Buffer.from(
-  `<svg width="${SIZE}" height="${SIZE}">
-     <circle cx="256" cy="256" r="243" fill="none" stroke="#c6a15b" stroke-width="18"/>
-     <circle cx="256" cy="256" r="226" fill="none" stroke="#e8d6a8" stroke-width="5"/>
-   </svg>`
-);
+/**
+ * build-logo sizes the badge so the monogram fills its inscribed circle, so a
+ * monogram drawn at `inner` has a radius of inner/2 and nothing outside it.
+ * That is what lets these discs be sized by arithmetic rather than by eye.
+ */
+async function disc(inner, ringWidth) {
+  const monogram = await sharp(SOURCE).resize(inner, inner).png().toBuffer();
+  const inset = Math.round((SIZE - inner) / 2);
+  const r = SIZE / 2 - ringWidth / 2 - 1;
 
-const badgeMask = Buffer.from(
-  `<svg width="${SIZE}" height="${SIZE}"><circle cx="256" cy="256" r="254" fill="#fff"/></svg>`
-);
-
-// Softened so the square crop fades out instead of leaving a visible edge
-// against the cream canvas.
-const monogramMask = Buffer.from(
-  `<svg width="${INNER}" height="${INNER}">
-     <circle cx="${INNER / 2}" cy="${INNER / 2}" r="${INNER / 2 - 4}" fill="#fff"/>
-   </svg>`
-);
+  return sharp({
+    create: { width: SIZE, height: SIZE, channels: 4, background: CREAM },
+  })
+    .composite([
+      { input: monogram, left: inset, top: inset },
+      {
+        input: Buffer.from(
+          `<svg width="${SIZE}" height="${SIZE}">
+             <circle cx="${SIZE / 2}" cy="${SIZE / 2}" r="${r}"
+                     fill="none" stroke="${GOLD}" stroke-width="${ringWidth}"/>
+           </svg>`
+        ),
+      },
+      {
+        // Trims the cream square back to a disc.
+        input: Buffer.from(
+          `<svg width="${SIZE}" height="${SIZE}">
+             <circle cx="${SIZE / 2}" cy="${SIZE / 2}" r="${SIZE / 2 - 1}" fill="#fff"/>
+           </svg>`
+        ),
+        blend: "dest-in",
+      },
+    ])
+    .png()
+    .toBuffer();
+}
 
 function buildIco(images) {
   const header = Buffer.alloc(6);
@@ -72,65 +86,14 @@ function buildIco(images) {
 
 async function main() {
   if (!fs.existsSync(SOURCE)) {
-    throw new Error(`Logo not found at ${SOURCE}`);
+    throw new Error(`Badge not found at ${SOURCE} — run scripts/build-logo.js first.`);
   }
 
-  const monogram = await sharp(SOURCE)
-    .extract(CROP)
-    .resize(INNER, INNER)
-    .composite([{ input: monogramMask, blend: "dest-in" }])
-    .blur(0.3)
-    .png()
-    .toBuffer();
-
-  const inset = Math.round((SIZE - INNER) / 2);
-
-  const master = await sharp({
-    create: { width: SIZE, height: SIZE, channels: 4, background: CREAM },
-  })
-    .composite([
-      { input: monogram, left: inset, top: inset },
-      { input: ring },
-      { input: badgeMask, blend: "dest-in" },
-    ])
-    .png()
-    .toBuffer();
-
-  // At tab size the generous margin wastes most of the 16 pixels available, so
+  // Roomy, for sizes where the margin reads as deliberate.
+  const master = await disc(360, 16);
+  // At tab size a generous margin wastes most of the 16 pixels available, so
   // the .ico is built from a tighter version where the monogram fills the disc.
-  const compactInner = 480;
-  const compactMonogram = await sharp(SOURCE)
-    .extract(CROP)
-    .resize(compactInner, compactInner)
-    .composite([
-      {
-        input: Buffer.from(
-          `<svg width="${compactInner}" height="${compactInner}">
-             <circle cx="${compactInner / 2}" cy="${compactInner / 2}" r="${compactInner / 2 - 4}" fill="#fff"/>
-           </svg>`
-        ),
-        blend: "dest-in",
-      },
-    ])
-    .png()
-    .toBuffer();
-
-  const compact = await sharp({
-    create: { width: SIZE, height: SIZE, channels: 4, background: CREAM },
-  })
-    .composite([
-      { input: compactMonogram, left: 16, top: 16 },
-      {
-        input: Buffer.from(
-          `<svg width="${SIZE}" height="${SIZE}">
-             <circle cx="256" cy="256" r="248" fill="none" stroke="#c6a15b" stroke-width="14"/>
-           </svg>`
-        ),
-      },
-      { input: badgeMask, blend: "dest-in" },
-    ])
-    .png()
-    .toBuffer();
+  const compact = await disc(452, 12);
 
   // 256px is plenty for a tab/bookmark icon, and the palette keeps it small
   // enough that it costs nothing to fetch.
@@ -146,9 +109,8 @@ async function main() {
     .png({ compressionLevel: 9, palette: true })
     .toFile(path.join(APP_DIR, "apple-icon.png"));
 
-  const icoSizes = [16, 32, 48];
   const icoImages = await Promise.all(
-    icoSizes.map(async (size) => ({
+    [16, 32, 48].map(async (size) => ({
       size,
       buf: await sharp(compact).resize(size, size).png({ compressionLevel: 9 }).toBuffer(),
     }))

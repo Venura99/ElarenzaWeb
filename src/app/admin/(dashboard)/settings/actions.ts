@@ -88,8 +88,10 @@ export async function updatePayzyFeeAction(
     return { error: "Enter the fee as a percentage.", saved: false };
   }
 
-  if (percent < 0 || percent > 100) {
-    return { error: "The fee must be between 0 and 100 percent.", saved: false };
+  // 100% has no solution: the amount that nets the bill after a 100% cut is
+  // infinite. Anything at or above it is a typo, not a rate.
+  if (percent < 0 || percent >= 100) {
+    return { error: "The fee must be between 0 and 99 percent.", saved: false };
   }
 
   await setPayzyFeePercent(percent);
