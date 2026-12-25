@@ -10,6 +10,7 @@ import { getBundles } from "@/lib/catalog";
 import { toProductCards } from "@/lib/collections";
 import ProductCard from "@/components/site/ProductCard";
 import BundleCard from "@/components/site/BundleCard";
+import ArrowLink from "@/components/site/ArrowLink";
 import TestimonialGallery from "@/components/site/TestimonialGallery";
 
 // Reads live data from the database on every request, so it must not be
@@ -20,12 +21,47 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+/**
+ * Drawn here as bare SVG children rather than pulled from an icon package:
+ * four shapes are not worth a dependency, and these are stroked at the same
+ * weight as the search and cart icons in the header so the whole site looks
+ * like it was drawn by one hand.
+ */
 const FEATURES = [
-  { title: "Premium Quality", desc: "Authentic fragrances, sourced with care." },
-  { title: "Carefully Decanted", desc: "Hygienic, precise decanting into travel-friendly bottles." },
-  { title: "Made For You", desc: "Pick your size — try before committing to a full bottle." },
-  { title: "Islandwide Delivery", desc: "Delivered to your doorstep, anywhere in Sri Lanka." },
+  {
+    title: "Premium Quality",
+    desc: "Authentic fragrances, sourced with care.",
+    icon: <path d="M12 3.4 13.95 9 19.5 10.95 13.95 12.9 12 18.45 10.05 12.9 4.5 10.95 10.05 9 12 3.4Z" />,
+  },
+  {
+    title: "Carefully Decanted",
+    desc: "Hygienic, precise decanting into travel-friendly bottles.",
+    icon: <path d="M12 3.4s5.8 6.3 5.8 9.9a5.8 5.8 0 1 1-11.6 0c0-3.6 5.8-9.9 5.8-9.9Z" />,
+  },
+  {
+    title: "Made For You",
+    desc: "Pick your size — try before committing to a full bottle.",
+    icon: (
+      <>
+        <path d="M10.2 3.2h3.6v3.3h-3.6z" />
+        <path d="M8.4 8.5h7.2a1 1 0 0 1 1 1v9.4a1.8 1.8 0 0 1-1.8 1.8H9.2a1.8 1.8 0 0 1-1.8-1.8V9.5a1 1 0 0 1 1-1Z" />
+      </>
+    ),
+  },
+  {
+    title: "Islandwide Delivery",
+    desc: "Delivered to your doorstep, anywhere in Sri Lanka.",
+    icon: (
+      <>
+        <path d="M3 6.6h10.3v9.5H3z" />
+        <path d="M13.3 10.1h3.5L20.6 14v2.1h-7.3z" />
+        <circle cx="7.3" cy="18.1" r="1.9" />
+        <circle cx="16.6" cy="18.1" r="1.9" />
+      </>
+    ),
+  },
 ];
+
 
 export default async function HomePage() {
   const [festive, products, bundles] = await Promise.all([
@@ -110,7 +146,7 @@ export default async function HomePage() {
             the photograph rather than beside it. */}
         <div className="absolute inset-0 bg-ink/75 md:bg-gradient-to-r md:from-ink md:via-ink/88 md:to-ink/15" />
 
-        <div className="relative mx-auto flex min-h-[30rem] max-w-6xl items-center px-4 py-20 sm:px-6 md:min-h-[34rem] md:py-28">
+        <div className="relative mx-auto flex min-h-[32rem] max-w-6xl items-center px-4 py-20 sm:px-6 md:min-h-[38rem] md:py-28">
           <div className="max-w-xl">
             {festive ? (
               <p className="inline-flex items-center gap-2 rounded-sm border border-gold/40 bg-evergreen/70 px-3 py-1.5 text-[0.6875rem] uppercase tracking-[0.22em] text-gold-light backdrop-blur-sm">
@@ -162,7 +198,18 @@ export default async function HomePage() {
                 i > 0 ? "md:border-l md:border-line" : ""
               }`}
             >
-              <p className="font-serif text-[1.0625rem] text-ink">{f.title}</p>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+                className="h-6 w-6 text-gold"
+              >
+                {f.icon}
+              </svg>
+              <p className="mt-3.5 font-serif text-[1.0625rem] text-ink">{f.title}</p>
               <p className="mt-2 text-[0.8125rem] leading-relaxed text-ink-soft">
                 {f.desc}
               </p>
@@ -171,27 +218,37 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* A dark band, which does two things at once: it breaks a long run of
+          ivory into something with a rhythm, and it is the ground the white
+          gift-set cards read best against. */}
       {bundles.length > 0 && (
-        <section className="border-b border-line bg-cream-soft">
+        <section className={festive ? "bg-evergreen" : "bg-ink"}>
           <div className="section mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-xl">
-                <p className="eyebrow">Gift Sets &amp; Bundles</p>
-                <h2 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
-                  {festive ? "Wrapped & Ready to Give" : "Buy Them Together, Pay Less"}
+                <p className="eyebrow-light">Gift Sets &amp; Bundles</p>
+                <h2 className="mt-3 font-serif text-3xl text-cream sm:text-4xl">
+                  {festive ? (
+                    <>
+                      Wrapped &amp; Ready to{" "}
+                      <span className="italic text-gold-light">Give</span>
+                    </>
+                  ) : (
+                    <>
+                      Buy Them Together,{" "}
+                      <span className="italic text-gold-light">Pay Less</span>
+                    </>
+                  )}
                 </h2>
-                <p className="mt-4 leading-relaxed text-ink-soft">
+                <p className="mt-4 leading-relaxed text-cream/70">
                   Fragrances chosen to go together and priced below what the
                   same pieces cost bought one at a time. Every set lists
                   exactly what is inside it.
                 </p>
               </div>
-              <Link
-                href="/collections/gift-sets"
-                className="text-sm font-medium text-gold-dark underline-offset-4 hover:underline"
-              >
-                View all gift sets →
-              </Link>
+              <ArrowLink href="/collections/gift-sets" light>
+                View all gift sets
+              </ArrowLink>
             </div>
 
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -204,19 +261,15 @@ export default async function HomePage() {
       )}
 
       <section className="section mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="eyebrow">Featured</p>
             <h2 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
-              Our Signature Picks
+              Our Signature{" "}
+              <span className="italic text-gold-dark">Picks</span>
             </h2>
           </div>
-          <Link
-            href="/shop"
-            className="text-sm font-medium text-gold-dark underline-offset-4 hover:underline"
-          >
-            View all perfumes →
-          </Link>
+          <ArrowLink href="/shop">View all perfumes</ArrowLink>
         </div>
 
         {cards.length === 0 ? (
@@ -238,7 +291,8 @@ export default async function HomePage() {
             <div className="max-w-2xl">
               <p className="eyebrow-light">Customer Experiences</p>
               <h2 className="mt-3 font-serif text-3xl text-cream sm:text-4xl">
-                Real Experiences. Real Fragrances.
+                Real Experiences.{" "}
+                <span className="italic text-gold-light">Real Fragrances.</span>
               </h2>
               <p className="mt-4 leading-relaxed text-cream/70">
                 Don&apos;t just take our word for it. These are messages our
@@ -269,9 +323,10 @@ export default async function HomePage() {
           close to its render budget; a fake one would be worse than either. */}
       <section className="border-t border-line bg-cream-soft">
         <div className="section mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <p className="eyebrow">Follow Elarenza</p>
-          <h2 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
-            See What&apos;s Landing Next
+          <p className="eyebrow eyebrow-flank">Follow Elarenza</p>
+          <h2 className="mt-4 font-serif text-3xl text-ink sm:text-4xl">
+            See What&apos;s Landing{" "}
+            <span className="italic text-gold-dark">Next</span>
           </h2>
           <p className="mx-auto mt-4 max-w-lg leading-relaxed text-ink-soft">
             New arrivals, restocks and the odd look behind the decanting bench

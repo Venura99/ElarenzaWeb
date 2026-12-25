@@ -63,13 +63,20 @@ export default function Header({
   const { count } = useCart();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const pathname = usePathname();
 
   // The header sits over the dark hero at the top of the home page, so it
   // stays borderless until the page moves and only then takes its hairline
   // and backdrop. Without this it reads as a strip pasted over the image.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      const past = window.scrollY > 8;
+      setScrolled(past);
+      // Back at the top the collections row is open again and carries its own
+      // search field, so leaving the panel up would show two boxes at once.
+      if (!past) setSearchOpen(false);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -79,7 +86,19 @@ export default function Header({
   // the new page.
   useEffect(() => {
     setOpen(false);
+    setSearchOpen(false);
   }, [pathname]);
+
+  // Escape closes the search panel, which otherwise only goes away by its own
+  // button or by scrolling back to the top.
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,6 +141,32 @@ export default function Header({
         </nav>
 
         <div className="ml-auto flex items-center gap-2 md:ml-8">
+          {/* The search field lives in the collections row below, which folds
+              away once the page moves. This grows into its place there rather
+              than sending anyone back to the top to look for it. */}
+          <button
+            type="button"
+            aria-label="Search perfumes"
+            aria-expanded={searchOpen}
+            inert={!scrolled}
+            onClick={() => setSearchOpen((v) => !v)}
+            className={`hidden h-10 items-center justify-center overflow-hidden rounded-md border-line-strong text-ink transition-all duration-300 hover:border-ink md:inline-flex ${
+              scrolled ? "w-10 border opacity-100" : "w-0 border-0 opacity-0"
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              className="h-4 w-4 shrink-0"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+            </svg>
+          </button>
+
           <Link
             href="/cart"
             aria-label={count > 0 ? `Cart, ${count} items` : "Cart"}
@@ -175,7 +220,46 @@ export default function Header({
         </div>
       </div>
 
-      <div className="hidden border-t border-line/70 md:block">
+      {/* Shown only while the row that normally holds the field is folded
+          away, so the site never presents two search boxes at once. */}
+      {scrolled && searchOpen && (
+        <div className="hidden border-t border-line md:block">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-3">
+            <SearchField id="header-search" autoFocus className="flex-1" />
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={() => setSearchOpen(false)}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line-strong text-ink-soft transition hover:border-ink hover:text-ink"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                className="h-4 w-4"
+              >
+                <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Worth having on arrival and pure chrome once you are reading, so the
+          whole strip folds away as soon as the page moves. Animating the grid
+          row from 1fr to 0fr collapses it smoothly without anything having to
+          measure the content first. */}
+      <div
+        inert={scrolled}
+        className={`hidden overflow-hidden border-t transition-all duration-300 md:grid ${
+          scrolled
+            ? "grid-rows-[0fr] border-t-transparent opacity-0"
+            : "grid-rows-[1fr] border-t-line/70 opacity-100"
+        }`}
+      >
+        <div className="min-h-0">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-6">
           <nav aria-label="Collections" className="flex items-center gap-6 py-2.5">
             {COLLECTIONS.map((collection) => (
@@ -196,6 +280,7 @@ export default function Header({
             ))}
           </nav>
           <SearchField id="site-search" className="ml-auto w-64 py-2" />
+        </div>
         </div>
       </div>
 

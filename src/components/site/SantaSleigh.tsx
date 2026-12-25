@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 /**
@@ -21,13 +21,28 @@ import { usePathname } from "next/navigation";
  *     widen the page or raise a horizontal scrollbar
  *   - pauses while the tab is in the background, so a visitor who leaves the
  *     page open is not paying for an animation nobody is watching
+ *   - fades out once the hero has scrolled away, so the flight path never
+ *     crosses the product grid
  *
  * Reduced motion and pointer safety are handled in CSS: the layer is hidden
  * outright for anyone who asks for less movement, and never takes a click.
  */
 export default function SantaSleigh() {
   const sleighRef = useRef<HTMLDivElement>(null);
+  const [overHero, setOverHero] = useState(true);
   const pathname = usePathname();
+
+  // Below the hero the path runs straight across the product grid, and a
+  // 350px sprite sliding over a bottle you are trying to look at is in the
+  // way rather than a flourish. He stays mounted so the cycle keeps its
+  // timing, and fades rather than disappearing so he reads as leaving.
+  useEffect(() => {
+    const onScroll = () =>
+      setOverHero(window.scrollY < window.innerHeight * 0.55);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const sleigh = sleighRef.current;
@@ -61,7 +76,9 @@ export default function SantaSleigh() {
       // Sits above the page and the snow, below the WhatsApp button and the
       // testimonial lightbox. overflow-hidden is what guarantees no
       // horizontal scrollbar, whatever the travel distance works out to.
-      className="santa-sleigh-layer pointer-events-none fixed inset-0 z-[46] overflow-hidden"
+      className={`santa-sleigh-layer pointer-events-none fixed inset-0 z-[46] overflow-hidden transition-opacity duration-500 ${
+        overHero ? "opacity-100" : "opacity-0"
+      }`}
     >
       <div ref={sleighRef} className="santa-sleigh">
         <div className="santa-sleigh__bob">

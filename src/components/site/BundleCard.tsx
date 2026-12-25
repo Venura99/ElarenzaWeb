@@ -3,6 +3,7 @@ import Image from "next/image";
 import { formatLKR, savingOf } from "@/lib/format";
 import { cloudinaryBlurUrl } from "@/lib/cloudinary-blur";
 import type { ProductCardData } from "@/components/site/ProductCard";
+import { ArrowGlyph } from "@/components/site/ArrowLink";
 
 /**
  * The fuller treatment for a gift set, used where bundles are the subject of
@@ -86,8 +87,10 @@ export default function BundleCard({
         )}
 
         {/* mt-auto holds the price line on one baseline across a row of sets
-            whose contents lists are different lengths. */}
-        <div className="mt-auto pt-5">
+            whose contents lists are different lengths. The hairline above it
+            separates what the set costs from what is in it, so the eye lands
+            on the price rather than reading on from the last ingredient. */}
+        <div className="mt-auto border-t border-line pt-5">
           {product.minPrice !== null ? (
             <div className="flex items-baseline gap-2.5">
               <p className="font-serif text-2xl text-ink">
@@ -103,9 +106,17 @@ export default function BundleCard({
             <p className="text-sm text-ink-muted">Contact for price</p>
           )}
 
-          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-gold-dark underline-offset-4 group-hover:underline">
+          {/* Not a link of its own — the whole card is one — so the ring
+              answers to a hover anywhere on the card rather than only to a
+              hover on these few words. */}
+          <span className="mt-4 inline-flex items-center gap-2.5 text-sm font-medium text-gold-dark">
             View this set
-            <span aria-hidden="true">→</span>
+            <span
+              aria-hidden="true"
+              className="link-arrow__ring group-hover:translate-x-0.5 group-hover:border-gold group-hover:bg-gold group-hover:text-white"
+            >
+              <ArrowGlyph />
+            </span>
           </span>
         </div>
       </div>

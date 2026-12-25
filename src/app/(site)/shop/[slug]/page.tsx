@@ -15,6 +15,7 @@ import { TESTIMONIALS } from "@/lib/testimonials";
 import AddToCartPanel from "@/components/site/AddToCartPanel";
 import ProductCard from "@/components/site/ProductCard";
 import Breadcrumbs from "@/components/site/Breadcrumbs";
+import ArrowLink from "@/components/site/ArrowLink";
 import TestimonialGallery from "@/components/site/TestimonialGallery";
 
 // generateMetadata and the page body both need the product. cache() keeps that
@@ -346,12 +347,7 @@ export default async function ProductDetailPage({
                 What customers say
               </h2>
             </div>
-            <Link
-              href="/feedback"
-              className="text-sm font-medium text-gold-dark underline-offset-4 hover:underline"
-            >
-              See all messages →
-            </Link>
+            <ArrowLink href="/feedback">See all messages</ArrowLink>
           </div>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
             Messages customers sent us on WhatsApp after their orders arrived.

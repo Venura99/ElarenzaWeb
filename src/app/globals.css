@@ -127,6 +127,81 @@ h2.font-serif {
     color: var(--color-gold);
   }
 
+  /* The same label flanked by two short gold hairlines, for a section that
+     opens centred rather than ranged left. The rules are drawn by the
+     pseudo-elements so the markup stays a single paragraph. */
+  .eyebrow-flank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+
+  .eyebrow-flank::before,
+  .eyebrow-flank::after {
+    content: "";
+    height: 1px;
+    width: 2.75rem;
+    background: linear-gradient(to right, transparent, var(--color-gold));
+  }
+
+  .eyebrow-flank::after {
+    background: linear-gradient(to left, transparent, var(--color-gold));
+  }
+
+  /* ------------------------------------------------------------------
+     "View all ->" as a label beside a ringed arrow.
+
+     The bare arrow it replaces was a text character sitting at the end of a
+     sentence, which gave the eye nothing to aim at. The ring is a real
+     target, and filling on hover tells you the whole row is the link
+     rather than just the words.
+     ------------------------------------------------------------------ */
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-gold-dark);
+  }
+
+  .link-arrow__ring {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--color-gold);
+    border-radius: 9999px;
+    transition: background-color 0.25s ease, border-color 0.25s ease,
+      color 0.25s ease, transform 0.25s ease;
+  }
+
+  .link-arrow:hover .link-arrow__ring {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #fff;
+    transform: translateX(3px);
+  }
+
+  /* The same link over one of the dark bands, where gold-dark would sink
+     into the background. */
+  .link-arrow-light {
+    color: var(--color-gold-light);
+  }
+
+  .link-arrow-light .link-arrow__ring {
+    border-color: rgba(227, 205, 151, 0.45);
+  }
+
+  .link-arrow-light:hover .link-arrow__ring {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #fff;
+  }
+
   /* Form controls. These lived in a styled-jsx block inside the checkout
      client, so no other form on the site could match them. */
   .input {

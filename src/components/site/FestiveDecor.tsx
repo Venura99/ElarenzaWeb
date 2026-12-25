@@ -45,16 +45,17 @@ export function SantaHat({
   );
 }
 
-const BULBS = [
-  "#C0392B",
-  "#E3CD97",
-  "#1D4435",
-  "#C6A15B",
-  "#C0392B",
-  "#E3CD97",
-  "#2C5A47",
-  "#C6A15B",
-];
+/**
+ * Four shades of the champagne gold already used across the site, rather than
+ * the red/green/gold/cream run this started as. A party string in four
+ * colours is the one element that broke the palette instead of dressing it,
+ * and tinting the whole run gold lets the lights read as Christmas without
+ * arguing with the cream and gold underneath them.
+ *
+ * All four are dark enough to hold their own against the ivory header; a
+ * paler gold would simply disappear there.
+ */
+const BULBS = ["#C6A15B", "#E3CD97", "#A8862F", "#D9BD7C"];
 
 /**
  * A repeating run of bulbs on a wire. The twinkle is a slow opacity fade with

@@ -4,6 +4,7 @@ import { and, desc, eq, like, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { COLLECTIONS, toProductCards } from "@/lib/collections";
 import ProductCard from "@/components/site/ProductCard";
+import ArrowLink from "@/components/site/ArrowLink";
 
 export const metadata: Metadata = {
   title: "Shop All Perfumes",
@@ -118,12 +119,9 @@ export default async function ShopPage({
           </Link>
         )}
 
-        <Link
-          href="/brands"
-          className="ml-auto text-[0.8125rem] font-medium text-gold-dark underline-offset-4 hover:underline"
-        >
-          Browse by brand →
-        </Link>
+        <ArrowLink href="/brands" className="ml-auto">
+          Browse by brand
+        </ArrowLink>
       </div>
 
       {cards.length === 0 ? (
