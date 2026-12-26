@@ -25,6 +25,11 @@ type ImageLoaderArgs = {
 const CLOUDINARY_UPLOAD = "/image/upload/";
 
 // Keep in step with SOURCES in scripts/optimize-images.js.
+//
+// These keys are identifiers, not files that have to exist under public/.
+// Every one of them is rewritten to an /images/optimized/... variant before
+// it reaches the browser, which is why home-image.png can live in assets/
+// while the components still refer to it by its old path.
 const LOCAL_VARIANTS: Record<string, number[]> = {
   "/images/home-image.png": [640, 960, 1280, 1920],
   "/images/logo.png": [64, 128, 256],

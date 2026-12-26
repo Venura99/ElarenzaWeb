@@ -5,7 +5,8 @@
  * These files are served straight from the CDN with no resizing step in front
  * of them, so whatever is on disk is what the customer downloads. The
  * originals are far larger than any slot they appear in — the header logo is
- * a 1536x1024 PNG rendered at 40px.
+ * a 1536x1024 PNG rendered at 40px — and the variants here are what actually
+ * gets served. The originals themselves are never fetched by anyone.
  *
  * Output is committed, so a deploy never depends on this having been re-run.
  * Re-run with `node scripts/optimize-images.js` after changing a source image,
@@ -17,11 +18,20 @@ const sharp = require("sharp");
 
 const ROOT = path.join(__dirname, "..");
 const IMAGES = path.join(ROOT, "public", "images");
+const ASSETS = path.join(ROOT, "assets");
 const OUT = path.join(IMAGES, "optimized");
 
+// `from` because the inputs no longer live in one place. A source that is
+// only ever read by this script belongs in assets/, since everything under
+// public/ is uploaded to the CDN and fetchable by whoever guesses the name —
+// the hero is a 1.6MB PNG that no visitor has ever needed.
+//
+// logo.png stays in public/images despite being a build input too: the README
+// tells whoever owns the site to drop their logo there, and three other
+// scripts read it from that path.
 const SOURCES = [
-  { file: "home-image.png", widths: [640, 960, 1280, 1920], quality: 72 },
-  { file: "logo.png", widths: [64, 128, 256], quality: 82 },
+  { from: ASSETS, file: "home-image.png", widths: [640, 960, 1280, 1920], quality: 72 },
+  { from: IMAGES, file: "logo.png", widths: [64, 128, 256], quality: 82 },
 ];
 
 /**
@@ -57,8 +67,8 @@ async function main() {
   let originalTotal = 0;
   let outputTotal = 0;
 
-  for (const { file, widths, quality } of SOURCES) {
-    const source = path.join(IMAGES, file);
+  for (const { from, file, widths, quality } of SOURCES) {
+    const source = path.join(from, file);
     if (!fs.existsSync(source)) {
       console.warn(`skipped ${file} (not found)`);
       continue;

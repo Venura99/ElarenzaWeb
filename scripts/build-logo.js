@@ -1,6 +1,6 @@
 /**
  * Derives the header badge (public/images/logo.png) from the full brand
- * lockup (public/images/logo-full.png).
+ * lockup (assets/logo-full.png).
  *
  * The lockup is the crowned-E monogram with the ELARENZA wordmark and the
  * "YOUR SIGNATURE SCENT" tagline beneath it. The site header already renders
@@ -24,7 +24,9 @@ const path = require("path");
 const sharp = require("sharp");
 
 const ROOT = path.join(__dirname, "..");
-const SOURCE = path.join(ROOT, "public", "images", "logo-full.png");
+// In assets/, not public/images: nothing serves the full lockup, and a file
+// under public/ is uploaded to the CDN whether or not anything asks for it.
+const SOURCE = path.join(ROOT, "assets", "logo-full.png");
 const OUT = path.join(ROOT, "public", "images", "logo.png");
 
 const MASTER = 512; // plenty for a badge that renders at 40-88px

@@ -15,7 +15,7 @@ const path = require("path");
 const sharp = require("sharp");
 
 const ROOT = path.join(__dirname, "..");
-const HERO = path.join(ROOT, "public", "images", "home-image.png");
+const HERO = path.join(ROOT, "assets", "home-image.png");
 const BADGE = path.join(ROOT, "src", "app", "icon.png");
 const APP_DIR = path.join(ROOT, "src", "app");
 
