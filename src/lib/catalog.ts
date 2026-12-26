@@ -1,6 +1,11 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { brandSlug, toProductCards, type Collection } from "@/lib/collections";
+import {
+  brandSlug,
+  toProductCards,
+  COLLECTIONS,
+  type Collection,
+} from "@/lib/collections";
 import { isExpired } from "@/lib/offers";
 
 /** Catalogue queries backing the collection and brand landing pages. */
@@ -65,6 +70,81 @@ export async function getBundles(limit = 3) {
   });
 
   return toProductCards(products.filter((p) => !isExpired(p.availableUntil)));
+}
+
+export type CollectionCover = {
+  slug: string;
+  /** The photograph for the tile, or null when nothing in it has one. */
+  imageUrl: string | null;
+  count: number;
+};
+
+/**
+ * A representative photograph and a count for every collection.
+ *
+ * Resolved in one pass rather than by calling getCollectionProducts six
+ * times: the home page already makes three queries, and six more round trips
+ * to fill six thumbnails would be the most expensive thing on the page. The
+ * catalogue is small enough that sorting it in memory costs nothing, and
+ * will stay that way for a long while.
+ */
+export async function getCollectionCovers(): Promise<CollectionCover[]> {
+  const products = await db.query.products.findMany({
+    where: eq(schema.products.isActive, true),
+    with: {
+      images: { orderBy: (img, { asc }) => [asc(img.position)], limit: 1 },
+      variants: true,
+    },
+    orderBy: [desc(schema.products.createdAt)],
+  });
+
+  const live = products.filter((product) => !isExpired(product.availableUntil));
+
+  // Six tiles showing the same photograph looks broken rather than curated,
+  // and the newest products tend to belong to several collections at once —
+  // a women's gift set is a gift set, a For Her and a decant. Claiming each
+  // picture as it is used means every tile gets a different one.
+  const used = new Set<string>();
+
+  function claim(candidates: typeof live): string | null {
+    for (const product of candidates) {
+      const url = product.images[0]?.url;
+      if (url && !used.has(url)) {
+        used.add(url);
+        return url;
+      }
+    }
+    return null;
+  }
+
+  return COLLECTIONS.map((collection) => {
+    const matches = live.filter((product) =>
+      collection.kind === "gender"
+        ? product.gender === collection.value
+        : product.variants.some((variant) => variant.type === collection.value)
+    );
+
+    // A gift set is sold on its artwork, so that collection keeps a poster.
+    // Everywhere else a bundle flyer is the wrong picture entirely: they
+    // carry their own headline and their own price baked into the image, and
+    // a tile that writes "For Her" across a poster already shouting
+    // "Rs. 3,000" reads as a mistake.
+    const plain =
+      collection.value === "BUNDLE"
+        ? matches
+        : matches.filter(
+            (product) => !product.variants.some((v) => v.type === "BUNDLE")
+          );
+
+    return {
+      slug: collection.slug,
+      // Newest first within each list, so a tile shows what has just come in.
+      // Falling back to the full set keeps a tile rather than leaving a hole
+      // when every match happens to be a bundle.
+      imageUrl: claim(plain) ?? claim(matches),
+      count: matches.length,
+    };
+  });
 }
 
 /** Distinct brands that currently have at least one active product. */

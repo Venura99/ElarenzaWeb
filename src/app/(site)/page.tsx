@@ -6,11 +6,12 @@ import { db, schema } from "@/db";
 import { BUSINESS, SOCIAL_LINKS } from "@/lib/constants";
 import { FEATURED_TESTIMONIALS } from "@/lib/testimonials";
 import { getFestiveMode } from "@/lib/settings";
-import { getBundles } from "@/lib/catalog";
+import { getBundles, getCollectionCovers } from "@/lib/catalog";
 import { toProductCards } from "@/lib/collections";
 import ProductCard from "@/components/site/ProductCard";
 import BundleCard from "@/components/site/BundleCard";
 import ArrowLink from "@/components/site/ArrowLink";
+import CollectionTiles from "@/components/site/CollectionTiles";
 import TestimonialGallery from "@/components/site/TestimonialGallery";
 
 // Reads live data from the database on every request, so it must not be
@@ -64,7 +65,7 @@ const FEATURES = [
 
 
 export default async function HomePage() {
-  const [festive, products, bundles] = await Promise.all([
+  const [festive, products, bundles, covers] = await Promise.all([
     getFestiveMode(),
     db.query.products.findMany({
       where: and(eq(schema.products.isActive, true), eq(schema.products.featured, true)),
@@ -76,6 +77,7 @@ export default async function HomePage() {
       orderBy: [desc(schema.products.createdAt)],
     }),
     getBundles(3),
+    getCollectionCovers(),
   ]);
 
   const cards = toProductCards(products);
@@ -215,6 +217,27 @@ export default async function HomePage() {
               </p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Routing, and the first real decision the page asks anyone to make.
+          Sits after the four promises, so a visitor knows what the shop is
+          before being asked which part of it they want. */}
+      <section className="section mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="eyebrow eyebrow-flank">Shop by Collection</p>
+          <h2 className="mt-4 font-serif text-3xl text-ink sm:text-4xl">
+            Where Would You Like to{" "}
+            <span className="italic text-gold-dark">Begin?</span>
+          </h2>
+          <p className="mt-4 leading-relaxed text-ink-soft">
+            Six ways into the same shelf — by who it is for, by how much of it
+            you want, or by what you are giving.
+          </p>
+        </div>
+
+        <div className="mt-10">
+          <CollectionTiles covers={covers} />
         </div>
       </section>
 

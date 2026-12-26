@@ -22,6 +22,8 @@ export type Collection = {
   metaTitle: string;
   metaDescription: string;
   intro: string;
+  /** One short line for the home page tile; intro is too long to sit under a thumbnail. */
+  tagline: string;
   kind: "gender" | "variantType";
   value: string;
   /** What to call the things listed. Defaults to fragrance / fragrances. */
@@ -38,6 +40,7 @@ export const COLLECTIONS: Collection[] = [
       "Ready-to-gift perfume sets and decant bundles in Sri Lanka, priced below the cost of buying each fragrance separately. Islandwide delivery, cash on delivery available.",
     intro:
       "Several fragrances chosen to go together, priced below what the same bottles would cost bought one at a time. Each set lists exactly what is inside it, so you know what you are giving.",
+    tagline: "Chosen to go together, priced below the parts.",
     kind: "variantType",
     value: "BUNDLE",
     itemNoun: { one: "gift set", many: "gift sets" },
@@ -51,6 +54,7 @@ export const COLLECTIONS: Collection[] = [
       "Men's designer and niche fragrances in Sri Lanka, available as affordable decants or full bottles. Try before you commit, with islandwide delivery.",
     intro:
       "Bold, fresh and woody fragrances chosen for men. Every scent here is available as a small decant, so you can wear it for a week before deciding on a full bottle.",
+    tagline: "Bold, fresh and woody.",
     kind: "gender",
     value: "MALE",
   },
@@ -63,6 +67,7 @@ export const COLLECTIONS: Collection[] = [
       "Women's designer and niche fragrances in Sri Lanka, available as affordable decants or full bottles. Find your signature scent with islandwide delivery.",
     intro:
       "Floral, sweet and oriental fragrances chosen for women. Start with a decant to find the one that suits you, then come back for the full bottle.",
+    tagline: "Floral, sweet and oriental.",
     kind: "gender",
     value: "FEMALE",
   },
@@ -75,6 +80,7 @@ export const COLLECTIONS: Collection[] = [
       "Unisex fragrances in Sri Lanka, available as decants or full bottles. Shared scents that work on anyone, delivered islandwide.",
     intro:
       "Fragrances that were never meant for one person in particular. Share them, or keep them to yourself.",
+    tagline: "Scents that were never meant for one person.",
     kind: "gender",
     value: "UNISEX",
   },
@@ -87,6 +93,7 @@ export const COLLECTIONS: Collection[] = [
       "Authentic perfume decants in Sri Lanka from 3ml. Transferred by hand from genuine full bottles so you can try luxury fragrances without buying a whole bottle.",
     intro:
       "A decant is a smaller amount of an authentic fragrance, transferred by us from a genuine full bottle into a clean travel atomiser. It is the cheapest honest way to find out whether a scent suits you before spending on a full bottle.",
+    tagline: "Wear it for a week before you commit.",
     kind: "variantType",
     value: "DECANT",
   },
@@ -99,6 +106,7 @@ export const COLLECTIONS: Collection[] = [
       "Original sealed full bottle perfumes in Sri Lanka — designer and niche fragrances delivered islandwide, with cash on delivery available.",
     intro:
       "Found the one? These are complete bottles in their original packaging, for the scents you already know you want to live with.",
+    tagline: "The one you already know you want.",
     kind: "variantType",
     value: "FULL_BOTTLE",
   },
