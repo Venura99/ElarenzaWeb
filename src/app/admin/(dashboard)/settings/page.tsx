@@ -2,18 +2,15 @@ import {
   bankTransferUsable,
   getBankDetails,
   getDeliveryFee,
-  getFestiveDecor,
-  getFestiveMessage,
-  getFestiveMode,
-  getFestiveSleigh,
-  getFestiveSnow,
   getPayzyFeePercent,
+  getSeasonalSettings,
 } from "@/lib/settings";
 import { isPayzyTestMode, payzyConfigured } from "@/lib/payzy";
 import DeliveryFeeForm from "@/components/admin/DeliveryFeeForm";
 import PayzyFeeForm from "@/components/admin/PayzyFeeForm";
 import PayzyStatus from "@/components/admin/PayzyStatus";
 import FestiveModeForm from "@/components/admin/FestiveModeForm";
+import NewYearModeForm from "@/components/admin/NewYearModeForm";
 import BankDetailsForm from "@/components/admin/BankDetailsForm";
 
 // Reads live data from the database on every request, so it must not be
@@ -21,25 +18,15 @@ import BankDetailsForm from "@/components/admin/BankDetailsForm";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const [
-    deliveryFee,
-    payzyFeePercent,
-    festiveMode,
-    festiveMessage,
-    festiveSnow,
-    festiveDecor,
-    festiveSleigh,
-    bankDetails,
-  ] = await Promise.all([
-    getDeliveryFee(),
-    getPayzyFeePercent(),
-    getFestiveMode(),
-    getFestiveMessage(),
-    getFestiveSnow(),
-    getFestiveDecor(),
-    getFestiveSleigh(),
-    getBankDetails(),
-  ]);
+  const [deliveryFee, payzyFeePercent, seasonal, bankDetails] =
+    await Promise.all([
+      getDeliveryFee(),
+      getPayzyFeePercent(),
+      // Both seasons in the one query the storefront layout already makes,
+      // rather than ten separate reads for ten checkboxes.
+      getSeasonalSettings(),
+      getBankDetails(),
+    ]);
 
   return (
     <div>
@@ -57,11 +44,19 @@ export default async function AdminSettingsPage() {
           usable={bankTransferUsable(bankDetails)}
         />
         <FestiveModeForm
-          enabled={festiveMode}
-          message={festiveMessage}
-          snow={festiveSnow}
-          decorations={festiveDecor}
-          sleigh={festiveSleigh}
+          enabled={seasonal.festive.mode}
+          message={seasonal.festive.message}
+          snow={seasonal.festive.snow}
+          decorations={seasonal.festive.decorations}
+          sleigh={seasonal.festive.sleigh}
+        />
+        <NewYearModeForm
+          enabled={seasonal.newYear.mode}
+          message={seasonal.newYear.message}
+          countdown={seasonal.newYear.countdown}
+          fireworks={seasonal.newYear.fireworks}
+          decorations={seasonal.newYear.decorations}
+          christmasOn={seasonal.festive.mode}
         />
       </div>
     </div>

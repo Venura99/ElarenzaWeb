@@ -5,7 +5,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { BUSINESS, SOCIAL_LINKS } from "@/lib/constants";
 import { FEATURED_TESTIMONIALS } from "@/lib/testimonials";
-import { getFestiveMode } from "@/lib/settings";
+import { getSeasonalSettings } from "@/lib/settings";
 import { getBundles, getCollectionCovers } from "@/lib/catalog";
 import { toProductCards } from "@/lib/collections";
 import ProductCard from "@/components/site/ProductCard";
@@ -65,8 +65,8 @@ const FEATURES = [
 
 
 export default async function HomePage() {
-  const [festive, products, bundles, covers] = await Promise.all([
-    getFestiveMode(),
+  const [seasonal, products, bundles, covers] = await Promise.all([
+    getSeasonalSettings(),
     db.query.products.findMany({
       where: and(eq(schema.products.isActive, true), eq(schema.products.featured, true)),
       with: {
@@ -79,6 +79,12 @@ export default async function HomePage() {
     getBundles(3),
     getCollectionCovers(),
   ]);
+
+  // Both master switches, read in the one query the layout already makes.
+  // Where the two want the same words, New Year wins: it is what the shop
+  // has just turned on, and by the time it is on, Christmas has happened.
+  const festive = seasonal.festive.mode;
+  const newYear = seasonal.newYear.mode;
 
   const cards = toProductCards(products);
 
@@ -150,7 +156,12 @@ export default async function HomePage() {
 
         <div className="relative mx-auto flex min-h-[32rem] max-w-6xl items-center px-4 py-20 sm:px-6 md:min-h-[38rem] md:py-28">
           <div className="max-w-xl">
-            {festive ? (
+            {newYear ? (
+              <p className="inline-flex items-center gap-2 rounded-sm border border-gold/40 bg-midnight/70 px-3 py-1.5 text-[0.6875rem] uppercase tracking-[0.22em] text-gold-light backdrop-blur-sm">
+                <span aria-hidden="true">✦</span>
+                Hello, 2027
+              </p>
+            ) : festive ? (
               <p className="inline-flex items-center gap-2 rounded-sm border border-gold/40 bg-evergreen/70 px-3 py-1.5 text-[0.6875rem] uppercase tracking-[0.22em] text-gold-light backdrop-blur-sm">
                 <span aria-hidden="true">✦</span>
                 The Season of Giving
@@ -159,7 +170,12 @@ export default async function HomePage() {
               <p className="eyebrow-light">Premium Decants &amp; Full Bottles</p>
             )}
             <h1 className="mt-5 font-serif text-[2.5rem] text-cream sm:text-6xl">
-              {festive ? (
+              {newYear ? (
+                <>
+                  A New Year, A New{" "}
+                  <span className="italic text-gold-light">Signature</span>
+                </>
+              ) : festive ? (
                 <>
                   A Scent They&apos;ll{" "}
                   <span className="italic text-gold-light">Remember</span>
@@ -245,13 +261,22 @@ export default async function HomePage() {
           ivory into something with a rhythm, and it is the ground the white
           gift-set cards read best against. */}
       {bundles.length > 0 && (
-        <section className={festive ? "bg-evergreen" : "bg-ink"}>
+        <section
+          className={
+            newYear ? "bg-midnight" : festive ? "bg-evergreen" : "bg-ink"
+          }
+        >
           <div className="section mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-xl">
                 <p className="eyebrow-light">Gift Sets &amp; Bundles</p>
                 <h2 className="mt-3 font-serif text-3xl text-cream sm:text-4xl">
-                  {festive ? (
+                  {newYear ? (
+                    <>
+                      Gifts to Ring In{" "}
+                      <span className="italic text-gold-light">2027</span>
+                    </>
+                  ) : festive ? (
                     <>
                       Wrapped &amp; Ready to{" "}
                       <span className="italic text-gold-light">Give</span>

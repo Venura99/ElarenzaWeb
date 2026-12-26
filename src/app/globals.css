@@ -42,6 +42,14 @@
   --color-evergreen: #1d4435;
   --color-evergreen-soft: #2c5a47;
 
+  /* The New Year accent: the same ink, taken darker and warmer rather than
+     into the blue a midnight sky would suggest. A cool navy next to this
+     much champagne reads as a different brand; holding the whole seasonal
+     palette in one warm family is what lets Christmas and New Year sit on
+     the same page on the 31st without either looking borrowed. */
+  --color-midnight: #17120f;
+  --color-midnight-soft: #241a14;
+
   /* Restrained elevation: a close contact shadow plus a wide soft one. */
   --shadow-card: 0 1px 2px rgba(28, 23, 20, 0.04), 0 8px 24px -12px rgba(28, 23, 20, 0.18);
   --shadow-lift: 0 2px 4px rgba(28, 23, 20, 0.05), 0 18px 40px -16px rgba(28, 23, 20, 0.26);
@@ -63,6 +71,8 @@
   --color-line-strong: var(--color-line-strong);
   --color-evergreen: var(--color-evergreen);
   --color-evergreen-soft: var(--color-evergreen-soft);
+  --color-midnight: var(--color-midnight);
+  --color-midnight-soft: var(--color-midnight-soft);
   --font-serif: var(--font-playfair);
   --font-sans: var(--font-inter);
 }
@@ -407,6 +417,213 @@ h2.font-serif {
   @media (prefers-reduced-motion: reduce) {
     .santa-sleigh-layer {
       display: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     New Year.
+
+     Every piece here is drawn rather than downloaded — SVG shapes and CSS
+     gradients, no image of any kind — so switching the whole season on adds
+     nothing to what the page fetches. The one exception is the fireworks
+     canvas, which is a few kilobytes of script and paints nothing until it
+     has been on screen for two seconds.
+
+     Each animation returns to its resting position at 0% and 100%, so the
+     blanket reduced-motion rule above parks it somewhere sensible: upright
+     stars, a sparkle at full size, a shimmer off the end of its track.
+     ------------------------------------------------------------------ */
+
+  /* The countdown strip under the header. */
+  .newyear-band {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(
+      180deg,
+      var(--color-midnight) 0%,
+      var(--color-midnight-soft) 52%,
+      var(--color-midnight) 100%
+    );
+    border-top: 1px solid rgba(198, 161, 91, 0.26);
+    border-bottom: 1px solid rgba(198, 161, 91, 0.26);
+  }
+
+  /* Candlelight rather than a spotlight: three soft pools of gold, breathing
+     slowly, which is what keeps the strip from reading as a flat black bar
+     stuck between two cream sections. */
+  .newyear-band__glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(58% 150% at 50% 118%, rgba(226, 205, 151, 0.2), transparent 70%),
+      radial-gradient(42% 130% at 14% -25%, rgba(198, 161, 91, 0.14), transparent 70%),
+      radial-gradient(42% 130% at 86% -25%, rgba(198, 161, 91, 0.14), transparent 70%);
+    animation: newyear-glow 7s ease-in-out infinite;
+  }
+
+  @keyframes newyear-glow {
+    0%,
+    100% {
+      opacity: 0.82;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  /* Never allowed to wrap or be squeezed. On the greeting the three pieces
+     share one row, and without this the long thank-you line pushes "Happy
+     New Year" onto two cramped lines while the note sits on one. */
+  .newyear-band__eyebrow {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--color-gold-light);
+  }
+
+  .newyear-band__note {
+    font-size: 0.75rem;
+    text-align: center;
+    color: rgba(250, 247, 242, 0.62);
+  }
+
+  /* Gold leaf caught at an angle, swept slowly across the numerals. */
+  .newyear-band__year {
+    flex-shrink: 0;
+    font-family: var(--font-serif), Georgia, serif;
+    font-size: 2rem;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--color-gold-light);
+    background-image: linear-gradient(
+      100deg,
+      #c6a15b 0%,
+      #f6e8c4 28%,
+      #c6a15b 52%,
+      #f6e8c4 76%,
+      #c6a15b 100%
+    );
+    background-size: 260% 100%;
+    animation: newyear-shimmer 5.5s linear infinite;
+  }
+
+  /* Only made transparent where the gradient can actually show through it.
+     Without the guard, a browser that honoured the colour but not the clip
+     would render the year invisible. */
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .newyear-band__year {
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  /* Fixed width per cell so the seconds changing never nudges anything
+     sideways — Playfair's digits are proportional, and a 1 is far narrower
+     than a 4. */
+  .newyear-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 3.1rem;
+  }
+
+  .newyear-cell__value {
+    font-family: var(--font-serif), Georgia, serif;
+    font-size: 1.625rem;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: #f2e0b4;
+  }
+
+  .newyear-cell__value--idle {
+    color: rgba(242, 224, 180, 0.3);
+  }
+
+  .newyear-cell__label {
+    margin-top: 0.3rem;
+    font-size: 0.5625rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(250, 247, 242, 0.55);
+  }
+
+  @media (min-width: 640px) {
+    .newyear-band__year {
+      font-size: 2.5rem;
+    }
+
+    .newyear-cell {
+      min-width: 3.9rem;
+    }
+
+    .newyear-cell__value {
+      font-size: 2.125rem;
+    }
+  }
+
+  /* A highlight travelling along the garland wire. Driven by
+     background-position rather than a moving element, so nothing is laid out
+     or composited per frame. */
+  .newyear-garland__shimmer {
+    background-image: linear-gradient(
+      90deg,
+      transparent 38%,
+      rgba(242, 224, 180, 0.95) 50%,
+      transparent 62%
+    );
+    background-size: 260% 100%;
+    background-repeat: no-repeat;
+    animation: newyear-shimmer 6s linear infinite;
+  }
+
+  @keyframes newyear-shimmer {
+    0% {
+      background-position: -160% 0;
+    }
+    100% {
+      background-position: 260% 0;
+    }
+  }
+
+  /* Hung from the wire, so the whole thread and star swing together. */
+  .newyear-garland__hang {
+    transform-origin: top center;
+    animation: newyear-sway 4.6s ease-in-out infinite;
+  }
+
+  @keyframes newyear-sway {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    25% {
+      transform: rotate(-3.5deg);
+    }
+    75% {
+      transform: rotate(3.5deg);
+    }
+  }
+
+  /* The sparkle on the logo. No rotation in the keyframes: a four-point
+     sparkle is symmetrical, so turning it only costs a composite. */
+  .newyear-sparkle {
+    animation: newyear-pulse 3.6s ease-in-out infinite;
+  }
+
+  @keyframes newyear-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.72;
+      transform: scale(0.88);
     }
   }
 

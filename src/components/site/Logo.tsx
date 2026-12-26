@@ -5,13 +5,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { BUSINESS } from "@/lib/constants";
 import { SantaHat } from "@/components/site/FestiveDecor";
+import { NewYearSparkle } from "@/components/site/NewYearDecor";
 
 export default function Logo({
   size = "md",
   festive = false,
+  newYear = false,
 }: {
   size?: "sm" | "md" | "lg";
   festive?: boolean;
+  /** Takes the corner from the Santa hat when both seasons are switched on.
+   *  Only one thing can hang off a 40px badge and still be legible, and at
+   *  the turn of the year the newer of the two is the one worth showing. */
+  newYear?: boolean;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const dims = size === "lg" ? 88 : size === "sm" ? 40 : 56;
@@ -45,16 +51,31 @@ export default function Logo({
 
         {/* Hangs off the top-left corner of the badge, sized against the logo
             so it works at every size the header uses. */}
-        {festive && (
-          <SantaHat
-            className="pointer-events-none absolute -rotate-[18deg]"
+        {newYear ? (
+          <NewYearSparkle
+            className="newyear-sparkle pointer-events-none absolute"
+            // Further out than the Santa hat sits, which is not symmetry for
+            // its own sake: the hat covers the crown, where the sparkle has
+            // to clear it to be seen at all.
             style={{
-              width: dims * 0.72,
-              height: dims * 0.72,
-              left: -dims * 0.26,
+              width: dims * 0.66,
+              height: dims * 0.66,
+              left: -dims * 0.3,
               top: -dims * 0.34,
             }}
           />
+        ) : (
+          festive && (
+            <SantaHat
+              className="pointer-events-none absolute -rotate-[18deg]"
+              style={{
+                width: dims * 0.72,
+                height: dims * 0.72,
+                left: -dims * 0.26,
+                top: -dims * 0.34,
+              }}
+            />
+          )
         )}
       </span>
       <span className="flex min-w-0 flex-col leading-none">

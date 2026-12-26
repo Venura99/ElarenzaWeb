@@ -9,6 +9,11 @@ import {
   setFestiveMode,
   setFestiveSleigh,
   setFestiveSnow,
+  setNewYearCountdown,
+  setNewYearDecor,
+  setNewYearFireworks,
+  setNewYearMessage,
+  setNewYearMode,
   setPayzyFeePercent,
 } from "@/lib/settings";
 
@@ -123,6 +128,34 @@ export async function updateFestiveModeAction(
   if (message) await setFestiveMessage(message);
 
   // The flag is read in the site layout, so every storefront page is affected.
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/settings");
+
+  return { error: null, saved: true };
+}
+
+export async function updateNewYearModeAction(
+  _prevState: SettingsState,
+  formData: FormData
+): Promise<SettingsState> {
+  const enabled = formData.get("newYearMode") === "on";
+  const message = String(formData.get("newYearMessage") ?? "").trim();
+
+  if (enabled && !message) {
+    return {
+      error: "Add a message for the notice bar, or switch New Year styling off.",
+      saved: false,
+    };
+  }
+
+  await setNewYearMode(enabled);
+  await setNewYearCountdown(formData.get("newYearCountdown") === "on");
+  await setNewYearFireworks(formData.get("newYearFireworks") === "on");
+  await setNewYearDecor(formData.get("newYearDecor") === "on");
+  if (message) await setNewYearMessage(message);
+
+  // Same as the Christmas flags: read in the site layout, so the whole
+  // storefront is affected rather than one page.
   revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
 

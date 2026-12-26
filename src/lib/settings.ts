@@ -8,6 +8,11 @@ export const FESTIVE_MESSAGE_KEY = "festive_message";
 export const FESTIVE_SNOW_KEY = "festive_snow";
 export const FESTIVE_DECOR_KEY = "festive_decor";
 export const FESTIVE_SLEIGH_KEY = "festive_sleigh";
+export const NEWYEAR_MODE_KEY = "newyear_mode";
+export const NEWYEAR_MESSAGE_KEY = "newyear_message";
+export const NEWYEAR_COUNTDOWN_KEY = "newyear_countdown";
+export const NEWYEAR_FIREWORKS_KEY = "newyear_fireworks";
+export const NEWYEAR_DECOR_KEY = "newyear_decor";
 export const BANK_TRANSFER_ENABLED_KEY = "bank_transfer_enabled";
 export const BANK_ACCOUNT_NAME_KEY = "bank_account_name";
 export const BANK_ACCOUNT_NUMBER_KEY = "bank_account_number";
@@ -18,6 +23,8 @@ const DEFAULT_DELIVERY_FEE = 450;
 const DEFAULT_PAYZY_FEE_PERCENT = 9;
 const DEFAULT_FESTIVE_MESSAGE =
   "Islandwide delivery in time for Christmas — order early to be sure";
+const DEFAULT_NEWYEAR_MESSAGE =
+  "Ring in 2027 with a scent that is yours alone — islandwide delivery";
 
 async function readNumber(key: string, fallback: number, max: number) {
   const row = await db.query.settings.findFirst({
@@ -61,23 +68,8 @@ export async function setPayzyFeePercent(percent: number) {
  * to still be wearing them in February, so the whole treatment hangs off one
  * stored flag. Off by default, and off restores the ordinary site exactly.
  */
-export async function getFestiveMode(): Promise<boolean> {
-  const row = await db.query.settings.findFirst({
-    where: eq(schema.settings.key, FESTIVE_MODE_KEY),
-  });
-  return row?.value === "on";
-}
-
 export async function setFestiveMode(enabled: boolean) {
   await writeValue(FESTIVE_MODE_KEY, enabled ? "on" : "off");
-}
-
-export async function getFestiveMessage(): Promise<string> {
-  const row = await db.query.settings.findFirst({
-    where: eq(schema.settings.key, FESTIVE_MESSAGE_KEY),
-  });
-  const value = row?.value?.trim();
-  return value ? value : DEFAULT_FESTIVE_MESSAGE;
 }
 
 export async function setFestiveMessage(message: string) {
@@ -91,7 +83,8 @@ export async function setFestiveMessage(message: string) {
  * feels like too much on a slow phone.
  *
  * Both default to on when festive mode is first switched on, since a shop
- * turning it on is asking for the decorations.
+ * turning it on is asking for the decorations. Reading happens through
+ * getSeasonalSettings below, which is why only the writers are here.
  */
 async function readFlag(key: string, fallback: boolean) {
   const row = await db.query.settings.findFirst({
@@ -101,16 +94,8 @@ async function readFlag(key: string, fallback: boolean) {
   return row.value === "on";
 }
 
-export async function getFestiveSnow(): Promise<boolean> {
-  return readFlag(FESTIVE_SNOW_KEY, true);
-}
-
 export async function setFestiveSnow(enabled: boolean) {
   await writeValue(FESTIVE_SNOW_KEY, enabled ? "on" : "off");
-}
-
-export async function getFestiveDecor(): Promise<boolean> {
-  return readFlag(FESTIVE_DECOR_KEY, true);
 }
 
 export async function setFestiveDecor(enabled: boolean) {
@@ -123,25 +108,57 @@ export async function setFestiveDecor(enabled: boolean) {
  * something a shop opts into rather than something that turns up on its own
  * the next time the site deploys.
  */
-export async function getFestiveSleigh(): Promise<boolean> {
-  return readFlag(FESTIVE_SLEIGH_KEY, false);
-}
-
 export async function setFestiveSleigh(enabled: boolean) {
   await writeValue(FESTIVE_SLEIGH_KEY, enabled ? "on" : "off");
 }
 
 /**
- * Every festive flag in one round trip.
+ * The New Year dressing, switched independently of Christmas.
  *
- * The site layout wraps every page, so reading these one at a time cost five
- * separate queries to Turso on every single page view — five fetches, five
- * round trips and five lots of serialising, before the page had rendered
+ * Deliberately a separate set of flags rather than a mode of the Christmas
+ * ones: between Boxing Day and the 31st a shop wants both at once, and on
+ * the 1st it wants the tree down and the fireworks still going. Tying them
+ * together would make that a choice between two wrong answers.
+ *
+ * Countdown, fireworks and trimmings default on, the same reasoning as the
+ * snow and the Christmas decorations: a shop switching New Year mode on is
+ * asking for New Year. None of it weighs anything to ship — every piece is
+ * drawn in SVG or on a canvas, so there is no download to opt into the way
+ * there was with the sleigh.
+ */
+export async function setNewYearMode(enabled: boolean) {
+  await writeValue(NEWYEAR_MODE_KEY, enabled ? "on" : "off");
+}
+
+export async function setNewYearMessage(message: string) {
+  await writeValue(NEWYEAR_MESSAGE_KEY, message.trim().slice(0, 160));
+}
+
+export async function setNewYearCountdown(enabled: boolean) {
+  await writeValue(NEWYEAR_COUNTDOWN_KEY, enabled ? "on" : "off");
+}
+
+export async function setNewYearFireworks(enabled: boolean) {
+  await writeValue(NEWYEAR_FIREWORKS_KEY, enabled ? "on" : "off");
+}
+
+export async function setNewYearDecor(enabled: boolean) {
+  await writeValue(NEWYEAR_DECOR_KEY, enabled ? "on" : "off");
+}
+
+/**
+ * Every seasonal flag in one round trip.
+ *
+ * The site layout wraps every page, so reading these one at a time cost one
+ * separate query to Turso each, on every single page view — a fetch, a round
+ * trip and a round of serialising apiece, before the page had rendered
  * anything. On Workers that is charged against the request's budget and was
  * enough to tip heavier pages over it.
  *
- * One query returns all five. The individual getters are kept because the
- * admin panel still reads them one at a time, where it costs nothing.
+ * One query returns all ten, so adding the New Year set costs nothing: it is
+ * the same single query with a longer key list. It is the only reader: the
+ * admin panel used to fetch its five checkboxes one key at a time, which was
+ * five round trips to render one form.
  */
 export type FestiveSettings = {
   mode: boolean;
@@ -151,7 +168,20 @@ export type FestiveSettings = {
   sleigh: boolean;
 };
 
-export async function getFestiveSettings(): Promise<FestiveSettings> {
+export type NewYearSettings = {
+  mode: boolean;
+  message: string;
+  countdown: boolean;
+  fireworks: boolean;
+  decorations: boolean;
+};
+
+export type SeasonalSettings = {
+  festive: FestiveSettings;
+  newYear: NewYearSettings;
+};
+
+export async function getSeasonalSettings(): Promise<SeasonalSettings> {
   const rows = await db.query.settings.findMany({
     where: inArray(schema.settings.key, [
       FESTIVE_MODE_KEY,
@@ -159,25 +189,42 @@ export async function getFestiveSettings(): Promise<FestiveSettings> {
       FESTIVE_SNOW_KEY,
       FESTIVE_DECOR_KEY,
       FESTIVE_SLEIGH_KEY,
+      NEWYEAR_MODE_KEY,
+      NEWYEAR_MESSAGE_KEY,
+      NEWYEAR_COUNTDOWN_KEY,
+      NEWYEAR_FIREWORKS_KEY,
+      NEWYEAR_DECOR_KEY,
     ]),
   });
 
   const value = (key: string) => rows.find((row) => row.key === key)?.value;
   // Absent means the default, matching the single-key getters exactly:
-  // snow and decorations default on, the sleigh off.
+  // snow and both sets of decorations default on, the sleigh off, and both
+  // master switches off.
   const flag = (key: string, fallback: boolean) => {
     const raw = value(key);
     return raw === undefined ? fallback : raw === "on";
   };
-
-  const message = value(FESTIVE_MESSAGE_KEY)?.trim();
+  const text = (key: string, fallback: string) => {
+    const raw = value(key)?.trim();
+    return raw ? raw : fallback;
+  };
 
   return {
-    mode: value(FESTIVE_MODE_KEY) === "on",
-    message: message ? message : DEFAULT_FESTIVE_MESSAGE,
-    snow: flag(FESTIVE_SNOW_KEY, true),
-    decorations: flag(FESTIVE_DECOR_KEY, true),
-    sleigh: flag(FESTIVE_SLEIGH_KEY, false),
+    festive: {
+      mode: value(FESTIVE_MODE_KEY) === "on",
+      message: text(FESTIVE_MESSAGE_KEY, DEFAULT_FESTIVE_MESSAGE),
+      snow: flag(FESTIVE_SNOW_KEY, true),
+      decorations: flag(FESTIVE_DECOR_KEY, true),
+      sleigh: flag(FESTIVE_SLEIGH_KEY, false),
+    },
+    newYear: {
+      mode: value(NEWYEAR_MODE_KEY) === "on",
+      message: text(NEWYEAR_MESSAGE_KEY, DEFAULT_NEWYEAR_MESSAGE),
+      countdown: flag(NEWYEAR_COUNTDOWN_KEY, true),
+      fireworks: flag(NEWYEAR_FIREWORKS_KEY, true),
+      decorations: flag(NEWYEAR_DECOR_KEY, true),
+    },
   };
 }
 
