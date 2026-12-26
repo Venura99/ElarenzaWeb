@@ -1,0 +1,44 @@
+# Install to /etc/systemd/system/elarenza-payzy-relay.service
+#
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now elarenza-payzy-relay
+#   sudo systemctl status elarenza-payzy-relay
+#   journalctl -u elarenza-payzy-relay -f
+
+[Unit]
+Description=Elarenza Payzy relay
+Documentation=https://github.com/Venura99/ElarenzaWeb/blob/main/relay/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=payzyrelay
+WorkingDirectory=/opt/elarenza-payzy-relay
+ExecStart=/usr/bin/node server.js
+
+# RELAY_TOKEN lives here, root-owned and chmod 600, rather than in this unit
+# file — a unit file is world-readable and shows up in `systemctl cat`.
+EnvironmentFile=/etc/elarenza-payzy-relay.env
+
+Restart=always
+RestartSec=2
+
+# This process reads one env file, listens on a port and makes one outbound
+# request. It has no business doing anything else.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+# Install to /etc/caddy/Caddyfile, then `sudo systemctl reload caddy`.
+#
+# Caddy is here for one reason: the request body carries a customer's name,
+# address, phone number and email in clear, so this hop has to be HTTPS and
+# Caddy gets a Let's Encrypt certificate without being asked twice.
+#
+# Point the subdomain at this machine with a plain A record. Do NOT put it
+# behind Cloudflare's proxy: nothing would break, but the whole purpose of
+# this box is that Payzy see one fixed address, and keeping Cloudflare out of
+# the path is what makes that easy to reason about.
+
+pay-relay.elarenza.lk {
+	encode zstd gzip
+
+	# The relay answers only /payzy/custom-checkout and /healthz; anything
+	# else is someone poking at the box, and there is no reason to let it
+	# reach Node at all.
+	@allowed path /payzy/custom-checkout /healthz
+	handle @allowed {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		respond 404
+	}
+}

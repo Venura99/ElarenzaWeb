@@ -145,9 +145,27 @@ export function buildPayzyFields(input: {
   };
 }
 
-/** Creates the hosted checkout session and returns the URL to send the customer to. */
+/**
+ * Creates the hosted checkout session and returns the URL to send the
+ * customer to.
+ *
+ * Payzy restrict their API to Sri Lankan IP addresses and have declined to
+ * whitelist Cloudflare's ranges or to authenticate us by the signature we
+ * already send. A Worker has no fixed address to offer them — ours leaves
+ * from whichever Cloudflare machine happened to serve the request — so when
+ * PAYZY_RELAY_URL is set this one call goes through the relay in relay/,
+ * which runs on a box whose address they have on file. Everything else about
+ * the integration is unchanged: the signature is still computed here, the
+ * relay never sees the shop key, and the customer is still returned straight
+ * to this site.
+ *
+ * There is deliberately no falling back to a direct call when the relay is
+ * unreachable. If the restriction is on, the direct call fails too, and the
+ * fallback would only turn "the relay is down" into a vaguer gateway error
+ * at the worst possible moment.
+ */
 export async function createPayzyCheckout(fields: PayzyFields): Promise<string> {
-  const { key, baseUrl } = config();
+  const { key, baseUrl, testMode } = config();
 
   const body = {
     ...fields,
@@ -155,7 +173,15 @@ export async function createPayzyCheckout(fields: PayzyFields): Promise<string> 
     signature: sign(requestCanonical(fields), key),
   };
 
-  const res = await fetch(`${baseUrl}/checkout/custom-checkout`, {
+  const relayUrl = process.env.PAYZY_RELAY_URL;
+  const relayToken = process.env.PAYZY_RELAY_TOKEN;
+  if (relayUrl && !relayToken) {
+    throw new Error("PAYZY_RELAY_URL is set without PAYZY_RELAY_TOKEN.");
+  }
+  const viaRelay = Boolean(relayUrl);
+  const endpoint = viaRelay ? relayUrl! : `${baseUrl}/checkout/custom-checkout`;
+
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -164,18 +190,33 @@ export async function createPayzyCheckout(fields: PayzyFields): Promise<string> 
       // behind a WAF, and the default bot rules there challenge requests that
       // arrive without one — which the same request sent from a machine with
       // a User-Agent passes. Generic on purpose: nothing identifying goes to
-      // the gateway that the signed fields do not already carry.
+      // the gateway that the signed fields do not already carry. The relay
+      // passes this through rather than substituting its own.
       "User-Agent": "StorefrontCheckout/1.0",
+      ...(viaRelay
+        ? {
+            Authorization: `Bearer ${relayToken}`,
+            // The relay picks the host from a fixed table rather than from a
+            // URL we hand it, so it can never be talked into forwarding
+            // somewhere else.
+            "X-Payzy-Target": testMode ? "sandbox" : "live",
+          }
+        : {}),
     },
     body: JSON.stringify(body),
+    // A checkout answers in well under a second. Without this a hung gateway
+    // holds the request open until the platform kills it, and the customer
+    // watches a spinner the whole time.
+    signal: AbortSignal.timeout(25_000),
   });
 
   if (!res.ok) {
     // Payzy explains the rejection in the body. Without it the log says only
-    // "HTTP 400" and the cause has to be guessed.
+    // "HTTP 400" and the cause has to be guessed. The route is named because
+    // a 401 from the relay and a 401 from Payzy mean very different things.
     const detail = await res.text().catch(() => "");
     throw new Error(
-      `Payzy checkout failed (HTTP ${res.status}) ${detail.slice(0, 300)}`.trim()
+      `Payzy checkout failed via ${viaRelay ? "relay" : "direct"} (HTTP ${res.status}) ${detail.slice(0, 300)}`.trim()
     );
   }
 
