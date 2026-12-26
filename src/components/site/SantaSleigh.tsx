@@ -30,7 +30,32 @@ import { usePathname } from "next/navigation";
 export default function SantaSleigh() {
   const sleighRef = useRef<HTMLDivElement>(null);
   const [overHero, setOverHero] = useState(true);
+  const [spriteReady, setSpriteReady] = useState(false);
   const pathname = usePathname();
+
+  // The sprite is the heaviest file on the page and nothing is waiting for
+  // it: the first crossing is five seconds away. Asking for it up front put
+  // it in the middle of the busiest part of the load, and a visitor who
+  // leaves before Santa appears paid for a picture they never saw. So it is
+  // requested once the main thread is free, and at the latest after two and
+  // a half seconds, which still leaves a margin before the flight.
+  //
+  // The container stays mounted throughout, so the CSS cycle keeps its own
+  // timing regardless of when the image turns up.
+  useEffect(() => {
+    const idle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    if (idle.requestIdleCallback) {
+      const handle = idle.requestIdleCallback(() => setSpriteReady(true), {
+        timeout: 2500,
+      });
+      return () => idle.cancelIdleCallback?.(handle);
+    }
+    const timer = window.setTimeout(() => setSpriteReady(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Below the hero the path runs straight across the product grid, and a
   // 350px sprite sliding over a bottle you are trying to look at is in the
@@ -82,23 +107,25 @@ export default function SantaSleigh() {
     >
       <div ref={sleighRef} className="santa-sleigh">
         <div className="santa-sleigh__bob">
-          <picture>
-            <source srcSet="/images/santa-sleigh.webp" type="image/webp" />
-            {/* A plain img, not next/image: this is an animated sprite, and
-                the site's image loader has nothing to do for it. */}
+          {/* A plain img, not next/image: this is an animated sprite, and the
+              site's image loader has nothing to do for it. There is no GIF
+              fallback behind it — every browser that runs the CSS this
+              component depends on reads WebP, and the hero, the logo and the
+              testimonials are already served as WebP with nothing behind
+              them either. */}
+          {spriteReady ? (
             <img
-              src="/images/santa-sleigh.gif"
+              src="/images/santa-sleigh.webp"
               alt=""
               width={384}
               height={341}
-              // Fetched up front so it is ready when the five seconds are up,
-              // but at low priority so it never competes with the hero image
-              // for bandwidth.
+              // Low priority even now: it is a decoration, and nothing on the
+              // page should wait behind it.
               fetchPriority="low"
               decoding="async"
               className="santa-sleigh__art"
             />
-          </picture>
+          ) : null}
         </div>
       </div>
     </div>
