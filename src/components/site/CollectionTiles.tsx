@@ -57,7 +57,7 @@ export default function CollectionTiles({
                   // the category would only be read out twice.
                   alt=""
                   fill
-                  sizes="(min-width: 768px) 33vw, 50vw"
+                  sizes="(min-width: 1152px) 355px, (min-width: 768px) 33vw, 50vw"
                   {...(blurUrl
                     ? { placeholder: "blur" as const, blurDataURL: blurUrl }
                     : {})}

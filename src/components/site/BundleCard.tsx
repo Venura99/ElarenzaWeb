@@ -41,7 +41,9 @@ export default function BundleCard({
             src={product.imageUrl}
             alt={`${product.name} perfume gift set`}
             fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            // Fixed past 1152px, where the container stops growing and three
+            // cards to a row works out at 355px each.
+            sizes="(min-width: 1152px) 355px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             {...(blurUrl ? { placeholder: "blur" as const, blurDataURL: blurUrl } : {})}
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />

@@ -16,6 +16,18 @@ const nextConfig: NextConfig = {
         hostname: "res.cloudinary.com",
       },
     ],
+    // Next's own ladder starts at 640, so an image drawn 260px wide in a grid
+    // could never ask for less than 640 — which on this catalogue is a 53KB
+    // download where 25KB covers it, with no visible difference because the
+    // extra pixels are thrown away by the browser on the way to the screen.
+    //
+    // These widths come from what the layout actually draws: grid cards at
+    // about 261 and 355 CSS px inside a 1152px container, the product page
+    // image at 532, and the hero full-bleed. 2048 and 3840 are dropped —
+    // nothing here is ever drawn that large, and an unused entry is dead
+    // weight in the srcset of every single image on the page.
+    deviceSizes: [320, 384, 448, 576, 768, 1024, 1440, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256],
   },
   experimental: {
     serverActions: {

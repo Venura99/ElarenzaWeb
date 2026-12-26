@@ -91,7 +91,7 @@ export default function TestimonialGallery({
                   src={testimonialSrc(item.id)}
                   alt={item.alt}
                   fill
-                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                  sizes="(min-width: 1152px) 261px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                   loading={index < 4 ? "eager" : "lazy"}
                   className="object-cover object-top transition duration-500 group-hover:scale-[1.03]"
                 />
@@ -131,6 +131,11 @@ export default function TestimonialGallery({
               width={620}
               height={1052}
               sizes="(min-width: 640px) 384px, 90vw"
+              // Skips the image loader on purpose. Its testimonial variants
+              // are cropped to the 3:4 of the grid thumbnail, and this is the
+              // one place the whole message has to be readable, so it loads
+              // the uncropped original.
+              unoptimized
               className="h-auto max-h-[85vh] w-full rounded-xl object-contain"
               priority
             />

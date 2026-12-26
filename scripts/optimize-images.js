@@ -24,6 +24,33 @@ const SOURCES = [
   { file: "logo.png", widths: [64, 128, 256], quality: 82 },
 ];
 
+/**
+ * The customer screenshots are a separate job because there are 28 of them
+ * and the list grows: naming each one here would go stale the first time
+ * somebody drops a new screenshot in the folder.
+ *
+ * Every one is a 620x1052 phone capture weighing 60-70KB, and the gallery
+ * draws them as 260px thumbnails. Served whole — which is what was
+ * happening, since the loader has no transform for this folder — eight of
+ * them on the home page came to roughly half a megabyte to fill eight
+ * postage stamps.
+ *
+ * The variants are also cropped to the 3:4 the grid actually shows. A
+ * thumbnail displays the top of the screenshot and nothing else, so sending
+ * the remaining two thirds of a tall phone capture is bytes spent on pixels
+ * that are cropped away before anything is drawn.
+ *
+ * The widths cover a thumbnail from a plain desktop through a 3x phone. The
+ * lightbox, where someone is actually reading the message, is marked
+ * unoptimized and loads the uncropped original instead — these crops would
+ * be the wrong picture there.
+ */
+const TESTIMONIALS_DIR = path.join(IMAGES, "testimonials");
+const TESTIMONIAL_WIDTHS = [320, 384, 576];
+const TESTIMONIAL_QUALITY = 74;
+/** Matches aspect-[3/4] with object-top on the gallery thumbnails. */
+const TESTIMONIAL_RATIO = 4 / 3;
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
 
@@ -54,6 +81,52 @@ async function main() {
         `${base}-${width}.webp  ${kb(bytes)}  (from ${kb(originalBytes)} original)`
       );
     }
+  }
+
+  if (fs.existsSync(TESTIMONIALS_DIR)) {
+    const out = path.join(OUT, "testimonials");
+    fs.mkdirSync(out, { recursive: true });
+
+    const files = fs
+      .readdirSync(TESTIMONIALS_DIR)
+      .filter((file) => file.endsWith(".webp"));
+
+    let before = 0;
+    let after = 0;
+
+    for (const file of files) {
+      const source = path.join(TESTIMONIALS_DIR, file);
+      before += fs.statSync(source).size;
+      const base = file.replace(/\.[^.]+$/, "");
+
+      for (const width of TESTIMONIAL_WIDTHS) {
+        const target = path.join(out, `${base}-${width}.webp`);
+        await sharp(source)
+          .resize(width, Math.round(width * TESTIMONIAL_RATIO), {
+            fit: "cover",
+            // The message starts at the top of a screenshot, so that is the
+            // part worth keeping when the grid crops it.
+            position: "top",
+          })
+          .webp({ quality: TESTIMONIAL_QUALITY })
+          .toFile(target);
+        after += fs.statSync(target).size;
+      }
+    }
+
+    const thumbs = files.length * TESTIMONIAL_WIDTHS.length;
+    console.log(
+      `\n${thumbs} testimonial thumbnails from ${files.length} originals, ` +
+        `${kb(after)} on disk. The originals stay for the lightbox.`
+    );
+    const smallest = fs.statSync(
+      path.join(out, files[0].replace(/\.[^.]+$/, "") + "-320.webp")
+    ).size;
+    console.log(
+      `A 320px thumbnail is ${kb(smallest)} against ` +
+        `${kb(fs.statSync(path.join(TESTIMONIALS_DIR, files[0])).size)} ` +
+        `for the original it replaces in the grid.`
+    );
   }
 
   console.log(

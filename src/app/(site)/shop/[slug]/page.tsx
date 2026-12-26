@@ -205,7 +205,7 @@ export default async function ProductDetailPage({
                 alt={product.name}
                 width={600}
                 height={600}
-                sizes="(min-width: 768px) 50vw, 100vw"
+                sizes="(min-width: 1152px) 532px, (min-width: 768px) 50vw, 100vw"
                 {...(mainBlur
                   ? { placeholder: "blur" as const, blurDataURL: mainBlur }
                   : {})}

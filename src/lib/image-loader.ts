@@ -30,6 +30,13 @@ const LOCAL_VARIANTS: Record<string, number[]> = {
   "/images/logo.png": [64, 128, 256],
 };
 
+// Customer screenshots are handled by prefix rather than by name: there are
+// 28 of them and the list grows, so naming each one here would go stale the
+// first time somebody adds a screenshot. Keep in step with
+// TESTIMONIAL_WIDTHS in scripts/optimize-images.js.
+const TESTIMONIALS_PREFIX = "/images/testimonials/";
+const TESTIMONIAL_VARIANTS = [320, 384, 576];
+
 export default function elarenzaImageLoader({ src, width, quality }: ImageLoaderArgs): string {
   if (src.includes("res.cloudinary.com") && src.includes(CLOUDINARY_UPLOAD)) {
     const [base, rest] = src.split(CLOUDINARY_UPLOAD);
@@ -40,6 +47,22 @@ export default function elarenzaImageLoader({ src, width, quality }: ImageLoader
       "c_limit", // never upscale past the original
     ].join(",");
     return `${base}${CLOUDINARY_UPLOAD}${transform}/${rest}`;
+  }
+
+  // These variants are cropped to the 3:4 the gallery grid draws, so they are
+  // the right picture only there. The lightbox asks for the same file but is
+  // marked unoptimized, which skips this loader entirely and loads the
+  // uncropped original — the full message, at full height, which is the whole
+  // point of opening it.
+  //
+  // Above the largest variant this falls through to the original rather than
+  // clamping, so an unusually dense screen gets a sharp thumbnail instead of
+  // a stretched one.
+  if (src.startsWith(TESTIMONIALS_PREFIX)) {
+    const chosen = TESTIMONIAL_VARIANTS.find((v) => v >= width);
+    if (!chosen) return src;
+    const name = src.slice(TESTIMONIALS_PREFIX.length).replace(/\.[^.]+$/, "");
+    return `/images/optimized/testimonials/${name}-${chosen}.webp`;
   }
 
   const variants = LOCAL_VARIANTS[src];

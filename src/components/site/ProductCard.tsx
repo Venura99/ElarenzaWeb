@@ -58,8 +58,11 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
             }
             fill
             // The grid is 2 columns on phones and 4 from lg up; without this a
-            // phone downloads the same width as a desktop.
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            // phone downloads the same width as a desktop. The first clause
+            // matters as much as the rest: the container stops growing at
+            // 1152px, so past that a card is a fixed 261px and "25vw" would
+            // claim 360 on a wide screen.
+            sizes="(min-width: 1152px) 261px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             // Shows the fragrance's shape and colour straight away instead of
             // an empty rectangle while the photo arrives.
             {...(blurUrl ? { placeholder: "blur" as const, blurDataURL: blurUrl } : {})}
