@@ -20,7 +20,7 @@ const path = require("path");
 const sharp = require("sharp");
 
 const ROOT = path.join(__dirname, "..");
-const BADGE = path.join(ROOT, "public", "images", "logo.png");
+const BADGE = path.join(ROOT, "assets", "logo.png");
 const APP_DIR = path.join(ROOT, "src", "app");
 
 const CARDS = ["opengraph-image.jpg", "twitter-image.jpg"];

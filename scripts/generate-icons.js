@@ -1,7 +1,7 @@
 /**
  * Builds the browser tab icon and the iOS home-screen icon from the badge.
  *
- * The source, public/images/logo.png, is already the crowned-E monogram on
+ * The source, assets/logo.png, is already the crowned-E monogram on
  * its own with a transparent field — scripts/build-logo.js crops it out of
  * the full lockup, whose wordmark would be an unreadable smudge at the ~16px
  * a browser tab actually renders. So there is no cropping to do here: this
@@ -14,7 +14,7 @@ const path = require("path");
 const sharp = require("sharp");
 
 const ROOT = path.join(__dirname, "..");
-const SOURCE = path.join(ROOT, "public", "images", "logo.png");
+const SOURCE = path.join(ROOT, "assets", "logo.png");
 const APP_DIR = path.join(ROOT, "src", "app");
 
 const SIZE = 512; // master size; everything else is downscaled from this

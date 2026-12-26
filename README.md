@@ -72,9 +72,20 @@ you need to trigger a redeploy after changing an environment variable.
 
 ## Adding your logo
 
-Drop your logo file at `public/images/logo.png` (a square image works best,
-e.g. 512×512). The header and homepage will automatically pick it up — until
-then, a placeholder "E" monogram is shown.
+Drop the full brand lockup at `assets/logo-full.png`, then run:
+
+```bash
+node scripts/build-logo.js        # crops the lockup down to assets/logo.png
+node scripts/generate-icons.js    # favicon, apple-touch and PWA icons
+node scripts/refresh-share-card.js # repaints the badge on the share cards
+node scripts/optimize-images.js   # the WebP variants the site actually serves
+```
+
+Sources live in `assets/` rather than `public/` on purpose: everything under
+`public/` is uploaded to the CDN and fetchable by anyone who guesses the
+name, and none of these files is ever served. What reaches the browser is
+`public/images/optimized/`, which the scripts above write and which is
+committed, so a deploy never depends on them having been re-run.
 
 ## Sample data
 

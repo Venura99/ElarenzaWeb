@@ -30,9 +30,13 @@ const CREAM = "#f6f1e8";
 const overlay = Buffer.from(
   `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
      <defs>
+       <!-- The headline is the widest line on the card and runs to about
+            62% of the width, so the shade holds its depth past that before
+            falling away. Set any shallower and "Premium Perfume Decants"
+            ends up reading across a bottle instead of across the dark. -->
        <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
          <stop offset="0%"   stop-color="${INK}" stop-opacity="0.97"/>
-         <stop offset="55%"  stop-color="${INK}" stop-opacity="0.88"/>
+         <stop offset="66%"  stop-color="${INK}" stop-opacity="0.90"/>
          <stop offset="100%" stop-color="${INK}" stop-opacity="0.35"/>
        </linearGradient>
      </defs>

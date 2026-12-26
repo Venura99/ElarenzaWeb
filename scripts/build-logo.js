@@ -1,5 +1,5 @@
 /**
- * Derives the header badge (public/images/logo.png) from the full brand
+ * Derives the header badge (assets/logo.png) from the full brand
  * lockup (assets/logo-full.png).
  *
  * The lockup is the crowned-E monogram with the ELARENZA wordmark and the
@@ -27,7 +27,7 @@ const ROOT = path.join(__dirname, "..");
 // In assets/, not public/images: nothing serves the full lockup, and a file
 // under public/ is uploaded to the CDN whether or not anything asks for it.
 const SOURCE = path.join(ROOT, "assets", "logo-full.png");
-const OUT = path.join(ROOT, "public", "images", "logo.png");
+const OUT = path.join(ROOT, "assets", "logo.png");
 
 const MASTER = 512; // plenty for a badge that renders at 40-88px
 const PAD = 1.04; // a little air around the mark
@@ -181,7 +181,7 @@ async function main() {
     .toFile(OUT);
 
   console.log(
-    `Wrote public/images/logo.png ${info2.width}x${info2.height} ` +
+    `Wrote assets/logo.png ${info2.width}x${info2.height} ` +
       `(${Math.round(info2.size / 1024)}KB, transparent)`
   );
 }

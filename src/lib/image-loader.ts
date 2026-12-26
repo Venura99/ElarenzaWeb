@@ -28,8 +28,9 @@ const CLOUDINARY_UPLOAD = "/image/upload/";
 //
 // These keys are identifiers, not files that have to exist under public/.
 // Every one of them is rewritten to an /images/optimized/... variant before
-// it reaches the browser, which is why home-image.png can live in assets/
-// while the components still refer to it by its old path.
+// it reaches the browser, which is why both sources live in assets/ while
+// the components still refer to them by these paths. Nothing is served from
+// public/images/home-image.png or logo.png, and nothing ever was.
 const LOCAL_VARIANTS: Record<string, number[]> = {
   "/images/home-image.png": [640, 960, 1280, 1920],
   "/images/logo.png": [64, 128, 256],
