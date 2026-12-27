@@ -73,13 +73,18 @@ export function offerDeadlineNote(
   }
 
   const left = daysRemaining(availableUntil, now);
-  const until = `Offer valid until ${formatOfferDate(availableUntil)}`;
+  const date = formatOfferDate(availableUntil);
+  const until = `Offer valid until ${date}`;
 
   if (left === null) return { text: until, urgent: false, expired: false };
   if (left <= 1) return { text: "Last day of this offer", urgent: true, expired: false };
   // A week is close enough to be worth saying out loud; a month is not.
   if (left <= 7) {
-    return { text: `${left} days left — ${until.toLowerCase()}`, urgent: true, expired: false };
+    return {
+      text: `${left} days left — offer valid until ${date}`,
+      urgent: true,
+      expired: false,
+    };
   }
   return { text: until, urgent: false, expired: false };
 }
