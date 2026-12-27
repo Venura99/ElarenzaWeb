@@ -81,7 +81,19 @@ Caddy and use `Caddyfile.example`, editing the hostname. Point the subdomain
 at the box with a plain A record, **not** through Cloudflare's proxy — the
 point of this machine is that Payzy see one fixed address.
 
-**5. Tell the shop to use it**
+**5. Give Payzy the address**
+
+```sh
+curl https://pay-relay.elarenza.lk/healthz
+# {"ok":true,"egressIp":"203.0.113.42"}
+```
+
+Send that address to Payzy and wait for written confirmation that it is on
+their whitelist. Do this before step 6, not after: the box should be proven
+reachable and accepted before a customer card order is routed through it,
+and there is deliberately no fallback to a direct call if it is not.
+
+**6. Tell the shop to use it**
 
 Set two Cloudflare secrets on the Worker (secrets, not plain variables):
 
@@ -92,16 +104,6 @@ npx wrangler secret put PAYZY_RELAY_TOKEN   # the token from step 2
 
 Leaving `PAYZY_RELAY_URL` unset makes the shop call Payzy directly, which is
 what local development and the sandbox want.
-
-**6. Give Payzy the address**
-
-```sh
-curl https://pay-relay.elarenza.lk/healthz
-# {"ok":true,"egressIp":"203.0.113.42"}
-```
-
-Send that address to Payzy and wait for them to confirm it is whitelisted.
-Card payments will keep failing until they do.
 
 ## Checking it
 
