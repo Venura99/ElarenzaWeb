@@ -7,6 +7,7 @@ import AnnouncementBar from "@/components/site/AnnouncementBar";
 import Snowfall from "@/components/site/Snowfall";
 import SantaSleigh from "@/components/site/SantaSleigh";
 import Fireworks from "@/components/site/Fireworks";
+import NewYearConfetti from "@/components/site/NewYearConfetti";
 import NewYearCountdown from "@/components/site/NewYearCountdown";
 
 // The seasonal flags are read per request so switching them in the admin
@@ -18,7 +19,7 @@ export default async function SiteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // One query for all ten flags. This layout wraps every page on the site,
+  // One query for all eleven flags. This layout wraps every page on the site,
   // so what it costs, every page costs.
   const { festive, newYear } = await getSeasonalSettings();
 
@@ -45,7 +46,7 @@ export default async function SiteLayout({
       />
       {newYear.mode && newYear.countdown && <NewYearCountdown />}
       <main className="flex-1">{children}</main>
-      <Footer />
+      <Footer newYear={newYear.mode && newYear.decorations} />
       <WhatsAppFab />
       {/* Snow and fireworks are left to run together on purpose: a gold burst
           through falling snow is exactly what the last week of December looks
@@ -54,6 +55,7 @@ export default async function SiteLayout({
       {festive.mode && festive.snow && <Snowfall />}
       {festive.mode && festive.sleigh && <SantaSleigh />}
       {newYear.mode && newYear.fireworks && <Fireworks />}
+      {newYear.mode && newYear.confetti && <NewYearConfetti />}
     </CartProvider>
   );
 }

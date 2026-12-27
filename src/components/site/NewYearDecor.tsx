@@ -1,6 +1,7 @@
 /**
- * New Year decorations: a gold sparkle for the logo and a garland of hanging
- * stars for under the header.
+ * The New Year trimmings, all drawn rather than downloaded: a sparkle for the
+ * logo, a garland of hanging stars for under the header, a field of stars for
+ * the dark gift-set band, and the sign-off at the foot of every page.
  *
  * Drawn as SVG for the same reasons the Christmas pieces are. The GIFs that
  * came with this request were 9-frame loops of 100-800KB each on a white
@@ -145,6 +146,107 @@ export function GoldGarland() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A fixed scatter of stars, for the dark gift-set band.
+ *
+ * Hand-placed rather than random: this renders on the server, and a random
+ * layout would be a different one on the server than in the browser, which
+ * React flags as a hydration mismatch. Hand-placing also lets the field be
+ * weighted where it can actually be seen: every star sits in the top third
+ * of the band, which is the only part not covered by the gift-set cards, and
+ * the bright ones are kept to the right-hand side where there is open sky
+ * rather than behind the heading.
+ */
+const FIELD = [
+  { left: "4%", top: "22%", size: 7, opacity: 0.3 },
+  { left: "9%", top: "7%", size: 9, opacity: 0.38 },
+  { left: "16%", top: "29%", size: 5, opacity: 0.24 },
+  { left: "23%", top: "10%", size: 8, opacity: 0.36 },
+  { left: "30%", top: "25%", size: 6, opacity: 0.26 },
+  { left: "37%", top: "5%", size: 10, opacity: 0.42 },
+  { left: "44%", top: "31%", size: 6, opacity: 0.3 },
+  { left: "51%", top: "13%", size: 12, opacity: 0.52 },
+  { left: "58%", top: "27%", size: 8, opacity: 0.44 },
+  { left: "64%", top: "6%", size: 14, opacity: 0.6 },
+  { left: "70%", top: "33%", size: 9, opacity: 0.5 },
+  { left: "76%", top: "17%", size: 18, opacity: 0.72 },
+  { left: "82%", top: "30%", size: 7, opacity: 0.42 },
+  { left: "88%", top: "9%", size: 12, opacity: 0.62 },
+  { left: "94%", top: "24%", size: 15, opacity: 0.68 },
+  { left: "98%", top: "12%", size: 8, opacity: 0.46 },
+];
+
+export function StarField() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {/* Light pooling at the top edge, so the band reads as a night sky with
+          a horizon rather than a flat rectangle with stars stuck on it. */}
+      <div className="newyear-field__glow absolute inset-0" />
+      {FIELD.map((star, i) => (
+        <span
+          key={star.left}
+          className="absolute block"
+          // The dimming sits out here rather than on the twinkling span
+          // below: festive-bulb animates opacity from 1, and an animation
+          // overrides an inline style, so a star told to sit at 0.26 would
+          // flash to full brightness every few seconds. Nested, the two
+          // multiply and a dim star stays dim.
+          style={{ left: star.left, top: star.top, opacity: star.opacity }}
+        >
+          <span
+            className="festive-bulb block"
+            // Seven delays against fourteen stars, so opposite ends of the
+            // band are never twinkling in step.
+            style={{ animationDelay: `${(i % 7) * 0.8}s` }}
+          >
+            <GarlandStar size={star.size} fill="#E3CD97" />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The sign-off at the foot of every page: a gold hairline either side of
+ * "Here's to 2027", the year in the same shimmering gold leaf as the
+ * countdown.
+ *
+ * The footer is the one part of the site the old decorations never touched,
+ * and it is where somebody ends up after scrolling a collection — worth a
+ * closing note rather than dropping them straight into the small print.
+ */
+export function NewYearFootnote() {
+  return (
+    <div className="mx-auto flex max-w-6xl items-center justify-center gap-3 px-4 pb-12 sm:gap-5 sm:px-6">
+      <span
+        aria-hidden="true"
+        className="h-px w-8 bg-gradient-to-r from-transparent to-gold/45 sm:w-20"
+      />
+      <span
+        aria-hidden="true"
+        className="newyear-sparkle inline-block text-xs text-gold/70"
+      >
+        ✦
+      </span>
+      <p className="flex items-baseline gap-2 whitespace-nowrap">
+        <span className="newyear-foot__lead">Here&apos;s to</span>
+        <span className="newyear-foot__year newyear-leaf">2027</span>
+      </p>
+      <span
+        aria-hidden="true"
+        className="newyear-sparkle inline-block text-xs text-gold/70"
+      >
+        ✦
+      </span>
+      <span
+        aria-hidden="true"
+        className="h-px w-8 bg-gradient-to-l from-transparent to-gold/45 sm:w-20"
+      />
     </div>
   );
 }

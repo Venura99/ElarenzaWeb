@@ -9,6 +9,7 @@ import {
   setFestiveMode,
   setFestiveSleigh,
   setFestiveSnow,
+  setNewYearConfetti,
   setNewYearCountdown,
   setNewYearDecor,
   setNewYearFireworks,
@@ -152,6 +153,7 @@ export async function updateNewYearModeAction(
   await setNewYearCountdown(formData.get("newYearCountdown") === "on");
   await setNewYearFireworks(formData.get("newYearFireworks") === "on");
   await setNewYearDecor(formData.get("newYearDecor") === "on");
+  await setNewYearConfetti(formData.get("newYearConfetti") === "on");
   if (message) await setNewYearMessage(message);
 
   // Same as the Christmas flags: read in the site layout, so the whole

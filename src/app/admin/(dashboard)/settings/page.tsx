@@ -23,7 +23,7 @@ export default async function AdminSettingsPage() {
       getDeliveryFee(),
       getPayzyFeePercent(),
       // Both seasons in the one query the storefront layout already makes,
-      // rather than ten separate reads for ten checkboxes.
+      // rather than one read per checkbox.
       getSeasonalSettings(),
       getBankDetails(),
     ]);
@@ -56,6 +56,7 @@ export default async function AdminSettingsPage() {
           countdown={seasonal.newYear.countdown}
           fireworks={seasonal.newYear.fireworks}
           decorations={seasonal.newYear.decorations}
+          confetti={seasonal.newYear.confetti}
           christmasOn={seasonal.festive.mode}
         />
       </div>

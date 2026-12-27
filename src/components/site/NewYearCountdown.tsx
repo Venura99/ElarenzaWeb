@@ -112,7 +112,7 @@ export default function NewYearCountdown() {
               <span aria-hidden="true">✦</span> Happy New Year{" "}
               <span aria-hidden="true">✦</span>
             </p>
-            <p className="newyear-band__year">2027</p>
+            <p className="newyear-band__year newyear-leaf">2027</p>
             <p className="newyear-band__note">
               Thank you for a wonderful year — here&apos;s to the next one.
             </p>

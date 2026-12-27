@@ -13,6 +13,7 @@ export const NEWYEAR_MESSAGE_KEY = "newyear_message";
 export const NEWYEAR_COUNTDOWN_KEY = "newyear_countdown";
 export const NEWYEAR_FIREWORKS_KEY = "newyear_fireworks";
 export const NEWYEAR_DECOR_KEY = "newyear_decor";
+export const NEWYEAR_CONFETTI_KEY = "newyear_confetti";
 export const BANK_TRANSFER_ENABLED_KEY = "bank_transfer_enabled";
 export const BANK_ACCOUNT_NAME_KEY = "bank_account_name";
 export const BANK_ACCOUNT_NUMBER_KEY = "bank_account_number";
@@ -146,6 +147,10 @@ export async function setNewYearDecor(enabled: boolean) {
   await writeValue(NEWYEAR_DECOR_KEY, enabled ? "on" : "off");
 }
 
+export async function setNewYearConfetti(enabled: boolean) {
+  await writeValue(NEWYEAR_CONFETTI_KEY, enabled ? "on" : "off");
+}
+
 /**
  * Every seasonal flag in one round trip.
  *
@@ -155,7 +160,7 @@ export async function setNewYearDecor(enabled: boolean) {
  * anything. On Workers that is charged against the request's budget and was
  * enough to tip heavier pages over it.
  *
- * One query returns all ten, so adding the New Year set costs nothing: it is
+ * One query returns all eleven, so adding to either season costs nothing: it is
  * the same single query with a longer key list. It is the only reader: the
  * admin panel used to fetch its five checkboxes one key at a time, which was
  * five round trips to render one form.
@@ -174,6 +179,7 @@ export type NewYearSettings = {
   countdown: boolean;
   fireworks: boolean;
   decorations: boolean;
+  confetti: boolean;
 };
 
 export type SeasonalSettings = {
@@ -194,13 +200,15 @@ export async function getSeasonalSettings(): Promise<SeasonalSettings> {
       NEWYEAR_COUNTDOWN_KEY,
       NEWYEAR_FIREWORKS_KEY,
       NEWYEAR_DECOR_KEY,
+      NEWYEAR_CONFETTI_KEY,
     ]),
   });
 
   const value = (key: string) => rows.find((row) => row.key === key)?.value;
-  // Absent means the default, matching the single-key getters exactly:
-  // snow and both sets of decorations default on, the sleigh off, and both
-  // master switches off.
+  // Absent means the default. The snow, both sets of trimmings, the
+  // countdown, the fireworks and the confetti are all on; the sleigh is off,
+  // because it is the one piece that costs a download; and both master
+  // switches are off, so neither season appears until a shop asks for it.
   const flag = (key: string, fallback: boolean) => {
     const raw = value(key);
     return raw === undefined ? fallback : raw === "on";
@@ -224,6 +232,7 @@ export async function getSeasonalSettings(): Promise<SeasonalSettings> {
       countdown: flag(NEWYEAR_COUNTDOWN_KEY, true),
       fireworks: flag(NEWYEAR_FIREWORKS_KEY, true),
       decorations: flag(NEWYEAR_DECOR_KEY, true),
+      confetti: flag(NEWYEAR_CONFETTI_KEY, true),
     },
   };
 }

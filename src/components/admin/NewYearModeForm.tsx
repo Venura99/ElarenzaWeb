@@ -15,6 +15,7 @@ export default function NewYearModeForm({
   countdown,
   fireworks,
   decorations,
+  confetti,
   christmasOn,
 }: {
   enabled: boolean;
@@ -22,6 +23,7 @@ export default function NewYearModeForm({
   countdown: boolean;
   fireworks: boolean;
   decorations: boolean;
+  confetti: boolean;
   /** Only used to explain what happens when both seasons are switched on at
    *  once, which is the normal state of things between Boxing Day and the
    *  31st. The note is hidden the rest of the year, where it would only
@@ -114,16 +116,36 @@ export default function NewYearModeForm({
         <label className="flex items-start gap-3 py-1.5">
           <input
             type="checkbox"
+            name="newYearConfetti"
+            defaultChecked={confetti}
+            className="mt-0.5 h-4 w-4 accent-[#7a6230]"
+          />
+          <span className="text-sm text-ink">
+            Falling gold confetti
+            <span className="mt-0.5 block text-xs text-ink-muted">
+              Flecks of gold foil drifting down the page, turning over as they
+              fall. Sparse and slow on purpose — about a dozen pieces on a
+              phone. Skipped for visitors who ask for reduced motion, and
+              paused while the tab is in the background.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 py-1.5">
+          <input
+            type="checkbox"
             name="newYearDecor"
             defaultChecked={decorations}
             className="mt-0.5 h-4 w-4 accent-[#7a6230]"
           />
           <span className="text-sm text-ink">
-            Star garland and sparkle
+            Stars, sparkle and gold leaf
             <span className="mt-0.5 block text-xs text-ink-muted">
-              Gold stars hanging under the header and a sparkle on the logo,
-              plus New Year wording on the home page in place of the
-              Christmas lines.
+              Gold stars hanging under the header, a sparkle on the logo, a
+              field of stars behind the gift sets, and a &ldquo;Here&rsquo;s
+              to 2027&rdquo; sign-off at the foot of every page. New Year
+              wording replaces the Christmas lines on the home page either
+              way.
             </span>
           </span>
         </label>

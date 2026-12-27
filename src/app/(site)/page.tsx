@@ -13,6 +13,7 @@ import BundleCard from "@/components/site/BundleCard";
 import ArrowLink from "@/components/site/ArrowLink";
 import CollectionTiles from "@/components/site/CollectionTiles";
 import TestimonialGallery from "@/components/site/TestimonialGallery";
+import { StarField } from "@/components/site/NewYearDecor";
 
 // Reads live data from the database on every request, so it must not be
 // prerendered at build time.
@@ -85,6 +86,11 @@ export default async function HomePage() {
   // has just turned on, and by the time it is on, Christmas has happened.
   const festive = seasonal.festive.mode;
   const newYear = seasonal.newYear.mode;
+  // The ornaments answer to their own switch, the way the Christmas trimmings
+  // do. What the headline says is New Year mode; the stars behind the gift
+  // sets are a decoration, and a shop that wants the words without the
+  // sparkle can have that.
+  const newYearDecor = newYear && seasonal.newYear.decorations;
 
   const cards = toProductCards(products);
 
@@ -173,7 +179,7 @@ export default async function HomePage() {
               {newYear ? (
                 <>
                   A New Year, A New{" "}
-                  <span className="italic text-gold-light">Signature</span>
+                  <span className="newyear-leaf italic">Signature</span>
                 </>
               ) : festive ? (
                 <>
@@ -262,11 +268,12 @@ export default async function HomePage() {
           gift-set cards read best against. */}
       {bundles.length > 0 && (
         <section
-          className={
+          className={`relative overflow-hidden ${
             newYear ? "bg-midnight" : festive ? "bg-evergreen" : "bg-ink"
-          }
+          }`}
         >
-          <div className="section mx-auto max-w-6xl px-4 sm:px-6">
+          {newYearDecor && <StarField />}
+          <div className="section relative mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-xl">
                 <p className="eyebrow-light">Gift Sets &amp; Bundles</p>
@@ -274,7 +281,7 @@ export default async function HomePage() {
                   {newYear ? (
                     <>
                       Gifts to Ring In{" "}
-                      <span className="italic text-gold-light">2027</span>
+                      <span className="newyear-leaf italic">2027</span>
                     </>
                   ) : festive ? (
                     <>

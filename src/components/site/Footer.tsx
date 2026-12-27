@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { BUSINESS, SOCIAL_LINKS } from "@/lib/constants";
 import { COLLECTIONS } from "@/lib/collections";
+import { NewYearFootnote } from "@/components/site/NewYearDecor";
 
-export default function Footer() {
+export default function Footer({ newYear = false }: { newYear?: boolean }) {
   return (
     <footer className="mt-20 bg-ink text-cream">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-16 md:grid-cols-2 lg:grid-cols-4">
@@ -127,6 +128,8 @@ export default function Footer() {
           </ul>
         </div>
       </div>
+
+      {newYear && <NewYearFootnote />}
 
       <div className="border-t border-white/10 py-4">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 text-xs text-cream/50 sm:flex-row sm:justify-between sm:px-6">
